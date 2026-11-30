@@ -133,6 +133,12 @@ vim.opt.rtp:prepend(lazypath)
 if not vim.g.lazy_did_setup then
 	require("lazy").setup("plugins", {
 		change_detection = { notify = false },
+		-- No plugin here needs luarocks; skip lazy's hererocks bootstrap (otherwise
+		-- :checkhealth lazy reports luarocks/lua5.1 as missing).
+		rocks = { enabled = false },
+		-- Keep the lockfile next to the real init.lua (this repo), not in
+		-- ~/.config/nvim, so both machines share plugin pins via git.
+		lockfile = vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath("config") .. "/init.lua")) .. "/lazy-lock.json",
 	})
 end
 
