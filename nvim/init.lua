@@ -21,7 +21,11 @@ do
 		alias = target
 	end
 	if alias == "lts/*" then
-		vim.notify("nvm alias 'lts/*' not found in " .. nvm .. " (run `nvm install --lts`)", vim.log.levels.WARN)
+		-- No nvm at all (e.g. a Linux box with system node) is fine: stay silent.
+		-- Only warn when nvm exists but has no LTS installed.
+		if vim.uv.fs_stat(nvm) then
+			vim.notify("nvm alias 'lts/*' not found in " .. nvm .. " (run `nvm install --lts`)", vim.log.levels.WARN)
+		end
 	else
 		local prefix = "v" .. alias:gsub("^v", "")
 		local best
