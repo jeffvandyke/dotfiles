@@ -3,6 +3,43 @@
 local opt = vim.opt
 vim.g.mapleader = " "
 
+-- Pin Node for LSP servers. Mason's JS servers (tailwindcss, ts_ls, eslint, css)
+-- run via `#!/usr/bin/env node`. Always use nvm's latest LTS (alias `lts/*`,
+-- advanced by `nvm install --lts`), independent of the shell's default node, so
+-- servers don't depend on .zshrc being sourced or on whatever per-project
+-- `nvm use` (.nvmrc) the launching shell left on PATH (e.g. Node 16 breaks ts_ls).
+-- Follow the alias chain (lts/* -> lts/lithium -> v26.13.1). A partial version
+-- ("20") is matched against v20.x.y install dirs, newest wins.
+do
+	local nvm = vim.env.NVM_DIR or (vim.env.HOME .. "/.nvm")
+	local alias = "lts/*"
+	for _ = 1, 5 do
+		local f = io.open(nvm .. "/alias/" .. alias)
+		local target = f and f:read("*l")
+		if f then f:close() end
+		if not target or target == "" then break end
+		alias = target
+	end
+	if alias == "lts/*" then
+		vim.notify("nvm alias 'lts/*' not found in " .. nvm .. " (run `nvm install --lts`)", vim.log.levels.WARN)
+	else
+		local prefix = "v" .. alias:gsub("^v", "")
+		local best
+		for _, dir in ipairs(vim.fn.glob(nvm .. "/versions/node/" .. prefix .. "*", false, true)) do
+			local name = vim.fs.basename(dir)
+			local ver = (name == prefix or vim.startswith(name, prefix .. ".")) and vim.version.parse(name)
+			if ver and (not best or vim.version.gt(ver, best.ver)) then
+				best = { ver = ver, dir = dir }
+			end
+		end
+		if best then
+			vim.env.PATH = best.dir .. "/bin:" .. vim.env.PATH
+		else
+			vim.notify("nvm node '" .. alias .. "' not installed in " .. nvm, vim.log.levels.WARN)
+		end
+	end
+end
+
 opt.mouse = "a"
 opt.number = true
 opt.cursorcolumn = true
