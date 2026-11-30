@@ -244,7 +244,10 @@ return {
 	----------------------------------------------------------------------------
 	{
 		"nvim-telescope/telescope.nvim",
-		branch = "0.1.x",
+		-- Latest release (v0.2.x). The old 0.1.x branch is frozen (May 2024) and its
+		-- previewer calls the treesitter-master API (ft_to_lang), which errors on
+		-- nvim-treesitter main.
+		version = "*",
 		cmd = "Telescope",
 		dependencies = {
 			{
@@ -307,17 +310,25 @@ return {
 				opts = {},
 			},
 			{
-				"williamboman/mason.nvim",
+				"mason-org/mason.nvim", -- moved from williamboman/
 			},
 			{
-				"williamboman/mason-lspconfig.nvim",
+				"mason-org/mason-lspconfig.nvim",
 			},
 		},
 		config = function()
+			-- Only log LSP errors. The default (WARN) let tailwindcss alone write
+			-- ~1M lines (300+ MB) of per-file "requires a preprocessor" warnings.
+			vim.lsp.log.set_level(vim.log.levels.ERROR)
+
 			require("mason").setup({})
 			-- Note: mason.setup() doesn't support ensure_installed for formatters/linters.
 			-- Install manually once with :MasonInstall black prettier stylua isort
 			require("mason-lspconfig").setup({
+				-- v2 defaults to automatic_enable = true, which starts EVERY installed
+				-- Mason server (e.g. a leftover pylsp next to pyright). The explicit
+				-- vim.lsp.enable() list below is the single source of truth.
+				automatic_enable = false,
 				ensure_installed = {
 					"lua_ls",
 					"rust_analyzer",
@@ -347,6 +358,21 @@ return {
 						},
 					},
 				},
+			})
+
+			-- terraform-ls streams verbose logs to stderr, and Neovim records server
+			-- stderr as ERROR in lsp.log (~10k lines in a few seconds). Send its own
+			-- logs away; re-point -log-file at a real path when debugging it.
+			vim.lsp.config("terraformls", {
+				cmd = { "terraform-ls", "serve", "-log-file", "/dev/null" },
+			})
+
+			-- sorbet only works inside a Sorbet project (needs sorbet/config); without
+			-- this it starts for every Ruby file and dies with "requires a single
+			-- input directory". workspace_required = don't start without a root.
+			vim.lsp.config("sorbet", {
+				root_markers = { "sorbet/config" },
+				workspace_required = true,
 			})
 
 			-- pyright: type-checking, completion, go-to-def. npm-based install
@@ -403,8 +429,13 @@ return {
 
 			-- Global diagnostic mappings
 			vim.keymap.set("n", "<space>d", vim.diagnostic.open_float, { desc = "LSP diagnostic open float" })
-			vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, { desc = "LSP Goto prev diagnostic" })
-			vim.keymap.set("n", "]d", vim.diagnostic.goto_next, { desc = "LSP Goto next diagnostic" })
+			-- goto_prev/goto_next are deprecated (0.11); jump() is the replacement
+			vim.keymap.set("n", "[d", function()
+				vim.diagnostic.jump({ count = -1, float = true })
+			end, { desc = "LSP Goto prev diagnostic" })
+			vim.keymap.set("n", "]d", function()
+				vim.diagnostic.jump({ count = 1, float = true })
+			end, { desc = "LSP Goto next diagnostic" })
 			vim.keymap.set("n", "<space>lq", vim.diagnostic.setloclist, { desc = "LSP diagnostic to location list" })
 
 			-- Use LspAttach autocommand to only map the following keys
