@@ -145,58 +145,81 @@ return {
 	"nvim-tree/nvim-web-devicons",
 
 	----------------------------------------------------------------------------
-	-- Treesitter
+	-- Treesitter (main branch: parser management only; highlight/folds/indent
+	-- are built into Neovim 0.12 and enabled by the FileType autocmd below)
+	-- NOTE: does not support lazy-loading (README requirement).
 	----------------------------------------------------------------------------
 	{
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main",
+		lazy = false,
 		build = ":TSUpdate",
-		config = function()
-			local configs = require("nvim-treesitter.configs")
-			configs.setup({
-				ensure_installed = {
-					-- Languages matching active LSP servers
-					"lua", "rust", "ruby", "javascript", "typescript",
-					"tsx", "css", "html", "python", "terraform", "hcl", "php",
-					-- Web / config formats
-					"json", "jsonc", "yaml", "toml", "markdown", "markdown_inline",
-					"graphql", "svelte",
-					-- Shell / tooling
-					"bash", "dockerfile", "regex",
-					-- Neovim / editor
-					"vim", "vimdoc", "query",
-					-- Git
-					"gitignore", "gitcommit", "git_rebase",
-					-- C (required by several parsers internally)
-					"c",
-					-- Embedded / hardware development
-					"cpp", "asm", "cmake", "make",
-					"devicetree",  -- .dts/.dtsi kernel device trees
-					"verilog",     -- HDL (Verilog/SystemVerilog)
-					"vhdl",        -- HDL (VHDL)
-					"tcl",         -- Xilinx/Vivado tooling
-				},
-				highlight = { enable = true },
-				indent = { enable = true },
-				incremental_selection = { enable = true },
+		init = function()
+			local parsers = {
+				-- Languages matching active LSP servers
+				"lua", "rust", "ruby", "javascript", "typescript",
+				"tsx", "css", "html", "python", "terraform", "hcl", "php",
+				-- Web / config formats
+				"json", "yaml", "toml", "markdown", "markdown_inline",
+				"graphql", "svelte",
+				-- Shell / tooling
+				"bash", "dockerfile", "regex",
+				-- Neovim / editor
+				"vim", "vimdoc", "query",
+				-- Git
+				"gitignore", "gitcommit", "git_rebase",
+				-- C (required by several parsers internally)
+				"c",
+				-- Embedded / hardware development
+				"cpp", "asm", "cmake", "make",
+				"devicetree",  -- .dts/.dtsi kernel device trees
+				"vhdl",        -- HDL (VHDL)
+				"tcl",         -- Xilinx/Vivado tooling
+			}
+			-- Runs asynchronously and is a no-op for already-installed parsers.
+			require("nvim-treesitter").install(parsers)
+
+			-- Enable treesitter features for every filetype that maps to one of the
+			-- parsers above. Derived from the list (not hand-written) because parser
+			-- names differ from Neovim filetypes: tsx -> typescriptreact, bash -> sh,
+			-- devicetree -> dts, git_rebase -> gitrebase, ...
+			local filetypes = {}
+			for _, lang in ipairs(parsers) do
+				vim.list_extend(filetypes, vim.treesitter.language.get_filetypes(lang))
+			end
+			vim.api.nvim_create_autocmd("FileType", {
+				pattern = filetypes,
+				callback = function(ev)
+					-- highlights; pcall: parser may not be installed yet on first run
+					if not pcall(vim.treesitter.start, ev.buf) then
+						return
+					end
+					-- folds
+					vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+					vim.wo[0][0].foldmethod = "expr"
+					-- indent (experimental)
+					vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+				end,
 			})
 		end,
 	},
 	{
 		"nvim-treesitter/nvim-treesitter-textobjects",
+		branch = "main",
 		config = function()
-			require("nvim-treesitter.configs").setup({
-				textobjects = {
-					select = {
-						enable = true,
-						keymaps = {
-							["af"] = "@function.outer",
-							["if"] = "@function.inner",
-							["ac"] = "@class.outer",
-							["ic"] = { query = "@class.inner", desc = "Select inner part of a class region" },
-						},
-					},
-				},
-			})
+			require("nvim-treesitter-textobjects").setup({})
+			-- Select
+			local ts_select = require("nvim-treesitter-textobjects.select")
+			for lhs, query in pairs({
+				af = { "@function.outer", "Select outer function" },
+				["if"] = { "@function.inner", "Select inner function" },
+				ac = { "@class.outer", "Select outer class" },
+				ic = { "@class.inner", "Select inner part of a class region" },
+			}) do
+				vim.keymap.set({ "x", "o" }, lhs, function()
+					ts_select.select_textobject(query[1], "textobjects")
+				end, { desc = query[2] })
+			end
 		end,
 	},
 	{
