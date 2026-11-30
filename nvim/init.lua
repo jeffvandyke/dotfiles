@@ -71,6 +71,27 @@ vim.keymap.set("n", "<leader>x", ":bd<CR>")
 
 opt.swapfile = false
 
+-- Folds: enable folding but start fully expanded
+opt.foldenable = true
+opt.foldlevel = 99
+opt.foldlevelstart = 99
+
+-- Depth-aware `zm`: builtin zm decrements foldlevel from the current value, so
+-- with foldlevelstart=99 the first ~96 presses do nothing visible. Instead,
+-- treat a huge foldlevel as "fully open", measure the buffer's real max fold
+-- depth, and fold one level at a time from there (foldlevel = maxdepth - 1
+-- closes exactly the deepest folds).
+vim.keymap.set("n", "zm", function()
+	local lvl = vim.wo.foldlevel
+	if lvl >= 20 then
+		lvl = 0
+		for l = 1, vim.fn.line("$") do
+			lvl = math.max(lvl, vim.fn.foldlevel(l))
+		end
+	end
+	vim.wo.foldlevel = math.max(lvl - 1, 0)
+end, { desc = "Fold one level below buffer max fold depth" })
+
 vim.api.nvim_create_autocmd({ "VimResized" }, {
 	pattern = { "*" },
 	command = "wincmd =",
