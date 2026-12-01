@@ -13,15 +13,18 @@ alias lgve="(cd $LEDGER_VCW_PATH; nvim vcw.ledger -c 99999)"
 alias xo=xdg-open
 alias open=xdg-open
 alias vi=nvim
-alias ytd=youtube-dl
+alias ytd=yt-dlp
 alias ytfd=youtube-full-dl
 alias rr=ranger
 alias nv=nordvpn
+alias tv=tailscale
 
-export PATH="$PATH:~/bin"
 export EDITOR=nvim
 export VISUAL=nvim
 alias vi=nvim
+
+# Miniconda3, added for stable diffusion
+[ -f /opt/miniconda3/etc/profile.d/conda.sh ] && source /opt/miniconda3/etc/profile.d/conda.sh
 
 # on my linux machines, check for the existence of android studio, and set the CLI-required env vars correctly
 # Check for Android Studio installation and set Android CLI environment variables
@@ -49,7 +52,7 @@ fi
 # Set ANDROID_HOME for legacy tools
 if [ -n "$ANDROID_SDK_ROOT" ]; then
     export ANDROID_HOME="$ANDROID_SDK_ROOT"
-    export PATH="$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator:$ANDROID_SDK_ROOT/tools:$ANDROID_SDK_ROOT/tools/bin:$PATH"
+    export PATH="$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
 fi
 
 # Optionally add Android Studio's bin to PATH
@@ -57,6 +60,35 @@ if [ -n "$ANDROID_STUDIO_HOME" ] && [ -d "$ANDROID_STUDIO_HOME/bin" ]; then
     export PATH="$ANDROID_STUDIO_HOME/bin:$PATH"
 fi
 
+# Use Android Studio's bundled JDK (currently 21) for Android/Gradle builds.
+# Falls back to system default if Android Studio is missing.
+if [ -n "$ANDROID_STUDIO_HOME" ] && [ -d "$ANDROID_STUDIO_HOME/jbr" ]; then
+    export JAVA_HOME="$ANDROID_STUDIO_HOME/jbr"
+    export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
 export CAPACITOR_ANDROID_STUDIO_PATH=/usr/bin/android-studio
+
+alias cl="claude"
+
+# Local LLM via llama-server on :8090 (Qwen3-Coder-30B-A3B Q3_K_S Vulkan)
+# Start the server first:  local-llm start
+laider() {
+  aider --model openai/local --openai-api-base http://localhost:8090/v1 \
+        --openai-api-key dummy "$@"
+}
+lclaude() {
+  ANTHROPIC_BASE_URL=http://localhost:8090 \
+  ANTHROPIC_AUTH_TOKEN=dummy \
+  ANTHROPIC_MODEL=local \
+  ANTHROPIC_SMALL_FAST_MODEL=local \
+    claude "$@"
+}
+lcode() {
+  opencode -m local/qwen3-coder-30b "$@"
+}
+lcrush() {
+  crush "$@"
+}
 
 [ -s /usr/share/nvm/init-nvm.sh ] && source /usr/share/nvm/init-nvm.sh

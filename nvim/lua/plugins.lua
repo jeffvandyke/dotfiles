@@ -21,6 +21,19 @@ return {
 	-- Prevents heavy plugins (treesitter, LSP etc.) from loading on large files
 	"LunarVim/bigfile.nvim",
 
+	-- Allows reading markdown files easier - useful when reading AI's main
+	-- consumable output
+	{
+		"brianhuster/live-preview.nvim",
+		dependencies = {
+			-- You can choose one of the following pickers
+			"nvim-telescope/telescope.nvim",
+		},
+		keys = {
+			{ "<C-p>", "<cmd>LivePreview start<cr>", desc = "Open live preview for MD/HTML/SVG/AsciiDoc" },
+		},
+	},
+
 	----------------------------------------------------------------------------
 	-- Miscellanous
 	----------------------------------------------------------------------------

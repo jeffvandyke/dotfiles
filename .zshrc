@@ -5,9 +5,6 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
-
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
 
@@ -136,16 +133,9 @@ alias gsh='git show'
 export VISUAL=/usr/bin/nvim
 export EDITOR=/usr/bin/nvim
 
-export PATH="$PATH:/home/jeff/bin"
-export PATH="$PATH:/home/jeff/.cargo/bin"
-export PATH="$PATH:/home/jeff/go/bin"
-export PATH="$PATH:/home/jeff/.npm-global/bin"
-# export PATH="$PATH:/home/jeff/.gem/ruby/3.0.0/bin"
-export PATH="$PATH:/opt/cuda/bin"
-export PATH="$PATH:/home/jeff/.local/share/gem/ruby/3.0.0/bin"
-
-export PATH=/opt/cuda/bin${PATH:+:${PATH}}
-# export LD_LIBRARY_PATH=/opt/cuda/lib64:${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+# ~/.local/bin is the one user bin dir (XDG; ~/bin is retired). typeset -U drops duplicate PATH entries.
+typeset -U path PATH
+path=("$HOME/.local/bin" $path)
 
 export RUST_BACKTRACE=1
 
@@ -169,3 +159,32 @@ source ~/.aliasrc
 export PATH="$PATH:/home/jeff/.lmstudio/bin"
 # End of LM Studio CLI section
 
+# Mise - per-project dev env management
+command -v mise >/dev/null && eval "$(mise activate zsh)"
+
+# >>> herdr-revive >>>
+# Resume the coding agent a herdr terminal lost to a restart or reboot.
+# REVIVE_DEBUG=1 says why it did or didn't.
+if [ -n "$HC_TERMINAL_ID" ] && [ -f /home/jeff/.config/herdr-app/mods/revive/revive.mjs ] && command -v node >/dev/null 2>&1; then
+  __revive_j="$("${REVIVE_HC:-hc}" get "$HC_TERMINAL_ID" --json 2>/dev/null)"
+  case "$__revive_j" in *'"revive.session"'*) __revive_has=1 ;; *) __revive_has= ;; esac
+  case "$__revive_j" in *'"pid":'"$$"','*|*'"pid": '"$$"','*) __revive_own=1 ;; *) __revive_own= ;; esac
+  if [ -z "$__revive_has" ]; then
+    if [ -n "$REVIVE_DEBUG" ]; then echo "revive: nothing remembered on $HC_TERMINAL_ID" >&2; fi
+  elif [ -z "$__revive_own" ]; then
+    if [ -n "$REVIVE_DEBUG" ]; then echo "revive: not the terminal's own shell" >&2; fi
+  else
+    if [ -n "$REVIVE_DEBUG" ]; then __revive="$(node /home/jeff/.config/herdr-app/mods/revive/revive.mjs check --shell $$)"
+    else __revive="$(node /home/jeff/.config/herdr-app/mods/revive/revive.mjs check --shell $$ 2>/dev/null)"; fi
+    if [ -z "$__revive" ]; then unset __revive
+    elif [ -n "$ZSH_VERSION" ]; then
+      __revive_run() { add-zsh-hook -d precmd __revive_run; eval "$__revive"; unset __revive; unfunction __revive_run; }
+      autoload -Uz add-zsh-hook && add-zsh-hook precmd __revive_run
+    elif [ -n "$BASH_VERSION" ]; then
+      __revive_run() { PROMPT_COMMAND="${PROMPT_COMMAND#__revive_run;}"; eval "$__revive"; unset __revive; unset -f __revive_run; }
+      PROMPT_COMMAND="__revive_run;${PROMPT_COMMAND}"
+    else eval "$__revive"; unset __revive; fi
+  fi
+  unset __revive_j __revive_has __revive_own
+fi
+# <<< herdr-revive <<<
