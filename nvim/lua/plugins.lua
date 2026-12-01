@@ -25,6 +25,8 @@ return {
 	-- consumable output
 	{
 		"brianhuster/live-preview.nvim",
+		-- Load on :LivePreview too, not only on the <C-p> key below.
+		cmd = "LivePreview",
 		dependencies = {
 			-- You can choose one of the following pickers
 			"nvim-telescope/telescope.nvim",
