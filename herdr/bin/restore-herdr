@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""restore-herdr: put Claude Code / omp sessions back into Herdr terminals after a
+core crash, restart or reboot.
+
+Why: herdr-core keeps the tab/terminal layout across a restart but replaces every
+lost program with a bare shell ("its original command is never run again"; upstream
+herdr-core#13 is closed as not planned). This script fills the gap:
+
+  snapshot  record which agent+session each live terminal runs (run every minute)
+  restore   type `cd <dir> && <agent> --resume <id>` into terminals that were
+            replaced by a fresh shell since they were recorded
+  status    show what is recorded and what would be restored
+
+Nothing is hooked into Claude or omp: sessions are read from
+  Claude  ~/.claude/sessions/<pid>.json        (sessionId)
+  omp     `-r <id>` in argv, else the newest sessionId in ~/.omp/logs/omp.*.<pid>.log
+          that matches a top-level session file (ignores subagent sessions)
+
+A record is dropped when the *same* shell is back at a prompt (you quit the agent
+yourself) or the terminal exited cleanly. A record whose terminal now has a *different*
+shell pid is "lost" and stays pending until restored. Restores never pass old flags
+(so --dangerously-skip-permissions etc. are not replayed).
+"""
+import argparse, fcntl, glob, json, os, plistlib, re, shlex, subprocess, sys, time
+
+HOME = os.path.expanduser("~")
+HC = os.environ.get("HC", os.path.join(HOME, ".local/bin/hc"))
+STATE_DIR = os.environ.get("RESTORE_HERDR_STATE", os.path.join(HOME, ".local/state/restore-herdr"))
+STATE = os.path.join(STATE_DIR, "snapshot.json")
+LABEL = "com.jeffreyvandyke.restore-herdr"
+PLIST = os.path.join(HOME, "Library/LaunchAgents", LABEL + ".plist")
+SHELLS = {"zsh", "-zsh", "bash", "-bash", "fish", "sh", "-sh"}
+KEEP_DAYS = 30
+SELF = os.environ.get("HC_TERMINAL_ID")
+
+
+def hc(*args, timeout=30):
+    r = subprocess.run([HC, *args], capture_output=True, text=True, timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError(f"hc {' '.join(args)}: {r.stdout.strip() or r.stderr.strip()}")
+    return json.loads(r.stdout) if r.stdout.strip().startswith(("{", "[")) else r.stdout
+
+
+def terminals(recorded=()):
+    """Live terminals (plus finished ones we hold a record for) with full detail,
+    keyed by address. Raises if core is down. Skipping other finished terminals keeps
+    the per-minute cost flat as the core accumulates them."""
+    out = {}
+    for t in hc("ls", "--all")["terminals"]:
+        if t.get("state") != "live" and t["address"] not in recorded:
+            continue
+        try:
+            out[t["address"]] = hc("get", t["address"])
+        except Exception:
+            pass
+    return out
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save(recs):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(recs, f, indent=1, sort_keys=True)
+    os.replace(tmp, STATE)
+
+
+class Lock:
+    def __enter__(self):
+        os.makedirs(STATE_DIR, exist_ok=True)
+        self.f = open(os.path.join(STATE_DIR, "lock"), "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+
+    def __exit__(self, *a):
+        self.f.close()
+
+
+# ---- agent detection -------------------------------------------------------------
+
+def claude_session(fg):
+    try:
+        with open(os.path.join(HOME, ".claude/sessions", f"{fg['pid']}.json")) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if d.get("kind", "interactive") != "interactive" or not d.get("sessionId"):
+        return None
+    return {"agent": "claude", "session": d["sessionId"], "cwd": d.get("cwd") or fg.get("cwd")}
+
+
+def omp_session(fg):
+    argv = fg.get("argv") or []
+    sid = None
+    logs = sorted(glob.glob(os.path.join(HOME, ".omp/logs", f"omp.*.{fg['pid']}.log")), key=os.path.getmtime)
+    if logs:
+        with open(logs[-1], "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 400_000))
+            tail = f.read().decode("utf8", "replace")
+        seen = []
+        for m in re.finditer(r'"sessionId":"([0-9a-f-]{36})"', tail):
+            if m.group(1) in seen:
+                seen.remove(m.group(1))
+            seen.append(m.group(1))
+        for cand in reversed(seen):  # newest first; top-level file excludes subagents
+            if glob.glob(os.path.join(HOME, ".omp/agent/sessions/*", f"*_{cand}.jsonl")):
+                sid = cand
+                break
+    if not sid:  # `omp -r <prefix>` resumed but nothing logged yet
+        for i, a in enumerate(argv):
+            val = a.split("=", 1)[1] if a.startswith(("-r=", "--resume=")) else (argv[i + 1] if a in ("-r", "--resume") and i + 1 < len(argv) else None)
+            if val and re.fullmatch(r"[0-9a-f-]{6,36}", val):
+                sid = val
+    return {"agent": "omp", "session": sid, "cwd": fg.get("cwd")} if sid else None
+
+
+def detect(fg):
+    if not fg:
+        return None
+    name = os.path.basename(fg.get("name") or "")
+    if name == "claude":
+        return claude_session(fg)
+    if name == "omp":
+        return omp_session(fg)
+    return None
+
+
+def resume_cmd(rec):
+    cd = f"cd {shlex.quote(rec['cwd'])} && " if rec.get("cwd") else ""
+    if rec["agent"] == "claude":
+        return f"{cd}claude --resume {shlex.quote(rec['session'])}"
+    return f"{cd}omp -r {shlex.quote(rec['session'])}"
+
+
+def is_shell(t):
+    fg = t.get("foreground")
+    return fg is None or os.path.basename(fg.get("name") or "") in SHELLS
+
+
+# ---- commands ----------------------------------------------------------------------
+
+def cmd_snapshot(a):
+    try:
+        terms = terminals(load())
+    except Exception:
+        return 0  # core down: leave records untouched
+    with Lock():
+        recs, now = load(), int(time.time())
+        for addr, t in terms.items():
+            rec = recs.get(addr)
+            if t["state"] == "live":
+                found = detect(t.get("foreground"))
+                if found:
+                    recs[addr] = {**found, "shell_pid": t["pid"], "created_ms": t["created_ms"],
+                                  "tab": t.get("labels", {}).get("herdr.tab"),
+                                  "where": t.get("labels", {}).get("where"), "seen": now,
+                                  "attempts": 0 if not rec or rec.get("session") != found["session"] else rec.get("attempts", 0)}
+                elif rec and rec["shell_pid"] == t["pid"] and is_shell(t):
+                    del recs[addr]  # same shell, agent gone: you quit it
+            elif rec and t.get("reason") == "exited" and t.get("exit_code") == 0:
+                del recs[addr]
+        for addr in [k for k, r in recs.items() if now - r["seen"] > KEEP_DAYS * 86400]:
+            del recs[addr]
+        save(recs)
+    return 0
+
+
+def find_target(addr, rec, terms):
+    t = terms.get(addr)
+    if t and t["state"] == "live" and (not rec.get("tab") or t.get("labels", {}).get("herdr.tab") in (None, rec["tab"])):
+        return addr, t
+    for k, c in terms.items():  # address reused/changed: match by tab id
+        if c["state"] == "live" and rec.get("tab") and c.get("labels", {}).get("herdr.tab") == rec["tab"]:
+            return k, c
+    return None, None
+
+
+def plan(terms, recs):
+    running = {r["session"] for r in (detect(t.get("foreground")) or {} for t in terms.values() if t["state"] == "live")
+               if r}
+    out = []
+    for addr, rec in sorted(recs.items()):
+        target, t = find_target(addr, rec, terms)
+        if not t:
+            out.append((addr, rec, None, "orphan: terminal gone (open a tab and run the command by hand)"))
+        elif t["pid"] == rec["shell_pid"]:
+            out.append((addr, rec, target, "still running or not lost - skip"))
+        elif rec["session"] in running:
+            out.append((addr, rec, target, "session already running elsewhere - skip"))
+        elif not is_shell(t):
+            out.append((addr, rec, target, "terminal is busy (not at a shell) - skip"))
+        elif target == SELF:
+            out.append((addr, rec, target, "this is the terminal running restore - skip"))
+        elif rec.get("attempts", 0) >= 2:
+            out.append((addr, rec, target, "failed twice - use `forget` or restore by hand"))
+        else:
+            out.append((addr, rec, target, "RESTORE"))
+    return out
+
+
+def cmd_status(a):
+    try:
+        terms = terminals(load())
+    except Exception as e:
+        print(f"core unreachable: {e}")
+        return 1
+    for addr, rec, target, verdict in plan(terms, load()):
+        print(f"{addr:5} {rec['agent']:6} {rec['session'][:8]}  {rec.get('where') or ''}\n      {resume_cmd(rec)}\n      -> {verdict}")
+    return 0
+
+
+def cmd_restore(a):
+    with Lock():
+        recs = load()
+        terms = terminals(recs)
+        todo = [(ad, r, tg) for ad, r, tg, v in plan(terms, recs) if v == "RESTORE" and (not a.only or ad in a.only)]
+        if not getattr(a, "auto", False):  # auto runs every minute: stay silent unless acting
+            for ad, r, tg, v in plan(terms, recs):
+                if v != "RESTORE":
+                    print(f"{ad}: {v}")
+        if not todo:
+            if not getattr(a, "auto", False):
+                print("nothing to restore")
+            return 0
+        for ad, r, tg in todo:
+            print(f"{ad} -> {tg}: {resume_cmd(r)}")
+        if a.dry_run:
+            return 0
+        sent = []
+        for ad, r, tg in todo:
+            hc("send", tg, resume_cmd(r), timeout=90)
+            r["attempts"] = r.get("attempts", 0) + 1
+            r["restored"] = int(time.time())
+            sent.append((ad, tg, r))
+        save(recs)
+    time.sleep(10)  # verify the agent really came up
+    terms = terminals(load())
+    bad = 0
+    for ad, tg, r in sent:
+        up = detect(terms[tg].get("foreground")) if tg in terms else None
+        print(f"{tg}: {'OK' if up else 'agent not detected - check the tab'}")
+        bad += not up
+    return 1 if bad else 0
+
+
+def cmd_forget(a):
+    with Lock():
+        recs = load()
+        for k in a.terminals:
+            print(("forgot " if recs.pop(k, None) else "no record for ") + k)
+        save(recs)
+    return 0
+
+
+def cmd_seed(a):
+    """Manually record a session (for sessions that died before snapshot ever saw them)."""
+    t = terminals().get(a.terminal)
+    if not t:
+        sys.exit(f"no such terminal {a.terminal}")
+    with Lock():
+        recs = load()
+        recs[a.terminal] = {"agent": a.agent, "session": a.session, "cwd": a.cwd, "shell_pid": 0,
+                            "created_ms": t["created_ms"], "tab": t.get("labels", {}).get("herdr.tab"),
+                            "where": t.get("labels", {}).get("where"), "seen": int(time.time()), "attempts": 0}
+        save(recs)
+    print(f"seeded {a.terminal}: {resume_cmd(recs[a.terminal])}")
+    return 0
+
+
+def cmd_install(a):
+    exe = os.path.abspath(__file__)
+    args = [sys.executable, exe, "tick"] + (["--auto"] if a.auto else [])
+    plist = {"Label": LABEL, "ProgramArguments": args, "RunAtLoad": True, "StartInterval": 60,
+             "StandardErrorPath": os.path.join(STATE_DIR, "tick.log"),
+             "StandardOutPath": os.path.join(STATE_DIR, "tick.log"),
+             "EnvironmentVariables": {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin:" + os.path.join(HOME, ".local/bin")}}
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(PLIST, "wb") as f:
+        plistlib.dump(plist, f)
+    uid = str(os.getuid())
+    subprocess.run(["launchctl", "bootout", f"gui/{uid}/{LABEL}"], capture_output=True)
+    r = subprocess.run(["launchctl", "bootstrap", f"gui/{uid}", PLIST], capture_output=True, text=True)
+    print(r.stderr.strip() or f"installed {PLIST} ({'auto-restore ON' if a.auto else 'snapshot only; run `restore-herdr restore` after a restart'})")
+    return r.returncode
+
+
+def cmd_uninstall(a):
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}"], capture_output=True)
+    if os.path.exists(PLIST):
+        os.remove(PLIST)
+    print("uninstalled (state kept in " + STATE_DIR + ")")
+    return 0
+
+
+def cmd_tick(a):
+    """launchd entry point: snapshot, then optionally restore once the core has settled."""
+    cmd_snapshot(a)
+    if a.auto:
+        try:
+            up = hc("server", "status")["uptime_ms"]
+        except Exception:
+            return 0
+        if up > 20_000:
+            a.dry_run, a.only = False, None
+            cmd_restore(a)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawTextHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    s.add_parser("snapshot", help="record running agents").set_defaults(f=cmd_snapshot)
+    s.add_parser("status", help="show records and what restore would do").set_defaults(f=cmd_status)
+    r = s.add_parser("restore", help="resume sessions in terminals replaced by fresh shells")
+    r.add_argument("-n", "--dry-run", action="store_true")
+    r.add_argument("only", nargs="*", help="limit to these terminal addresses")
+    r.set_defaults(f=cmd_restore)
+    f = s.add_parser("forget", help="drop records")
+    f.add_argument("terminals", nargs="+")
+    f.set_defaults(f=cmd_forget)
+    sd = s.add_parser("seed", help="manually record a session for a terminal")
+    sd.add_argument("terminal"); sd.add_argument("agent", choices=["claude", "omp"]); sd.add_argument("session")
+    sd.add_argument("--cwd", required=True)
+    sd.set_defaults(f=cmd_seed)
+    i = s.add_parser("install", help="launchd job: snapshot every minute")
+    i.add_argument("--auto", action="store_true", help="also restore automatically after a restart")
+    i.set_defaults(f=cmd_install)
+    s.add_parser("uninstall").set_defaults(f=cmd_uninstall)
+    t = s.add_parser("tick"); t.add_argument("--auto", action="store_true"); t.set_defaults(f=cmd_tick)
+    a = p.parse_args()
+    sys.exit(a.f(a))
+
+
+if __name__ == "__main__":
+    main()

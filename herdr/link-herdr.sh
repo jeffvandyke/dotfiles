@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# link-herdr: link this repo's Herdr customizations into ~/.config/herdr-app.
+# Safe to re-run: existing personal files are backed up, never overwritten blindly.
+#
+# What it links: keys.json, settings.json, programs.json, layouts/main-md.json,
+# mods/{files-md,md-view,on-screen,terminal-ids}, plus bin/restore-herdr onto PATH
+# and the herdr skill for omp/claude.
+#
+# Shipped mods/layouts (spaces, agents, win98, main, ...) are NOT linked: a fresh
+# Herdr install recreates them. tmux-prefix is not included (fetch it again from
+# its source if you want it).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"      # .../dotfiles/herdr
+APP="$HOME/.config/herdr-app"
+BACKUP="$APP/.backup-pre-dotfiles/$(date +%Y%m%d-%H%M%S)"
+
+link() { # link <src> <dst>
+  local src=$1 dst=$2
+  if [[ -e "$dst" && ! -L "$dst" ]]; then
+    mkdir -p "$BACKUP/$(dirname "${dst#"$APP"/}")"
+    mv "$dst" "$BACKUP/${dst#"$APP"/}"
+    echo "backed up existing: ${dst#"$HOME"/} -> ${BACKUP#"$HOME"/}"
+  fi
+  mkdir -p "$(dirname "$dst")"
+  ln -sfn "$src" "$dst"
+  echo "linked ${dst#"$HOME"/}"
+}
+
+[[ -d "$APP" ]] || { echo "error: $APP not found - install Herdr and start it once first (https://herdr.dev)" >&2; exit 1; }
+
+link "$REPO/app/keys.json"            "$APP/keys.json"
+link "$REPO/app/settings.json"        "$APP/settings.json"
+link "$REPO/app/programs.json"        "$APP/programs.json"
+link "$REPO/app/layouts/main-md.json" "$APP/layouts/main-md.json"
+
+mkdir -p "$APP/mods"
+for mod in files-md md-view on-screen terminal-ids; do
+  link "$REPO/app/mods/$mod" "$APP/mods/$mod"
+done
+
+# Session snapshot/restore (macOS: uses launchd; see `restore-herdr install`)
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$REPO/bin/restore-herdr" "$HOME/.local/bin/restore-herdr"
+echo "linked ~/.local/bin/restore-herdr  (then run: restore-herdr install --auto)"
+
+# Agent skill for omp and claude
+for skill_home in "$HOME/.omp/agent/skills" "$HOME/.claude/skills"; do
+  mkdir -p "$skill_home"
+  link "$REPO/skills" "$skill_home/herdr"
+done
+
+echo
+echo "done. Restart the Herdr app (or just edit a mod) and check: herdr-app status"

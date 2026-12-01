@@ -1,0 +1,5 @@
+{
+  "programs": {
+    "omp": { "name": "omp", "icon": "icons/pi.svg", "tint": true, "tile": "#1f2937", "run": ["omp"] }
+  }
+}

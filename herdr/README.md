@@ -1,0 +1,85 @@
+# Herdr
+
+Centralized Herdr customization: what the [Herdr app](https://herdr.dev) window
+shows (layouts, keys, mods), the session snapshot/restore script, and the agent
+skill. Synced across machines via this repo.
+
+## What's here
+
+```
+herdr/
+├── app/                    # ~/.config/herdr-app pieces (symlinked, not copied)
+│   ├── keys.json           # key bindings (panes, spaces, tmux-prefix overlay)
+│   ├── settings.json       # zoom, fonts behavior, option-as-alt
+│   ├── programs.json       # program icons (omp)
+│   ├── layouts/main-md.json# personal clone of the shipped "main" layout (v0.1.15)
+│   └── mods/               # only mods we wrote or modified:
+│       ├── files-md/       #   clone of shipped `files` + Source⇄Markdown preview toggle
+│       ├── md-view/        #   floating markdown reader (opened from Files panel)
+│       ├── on-screen/      #   clone of shipped `path-menu`, our config.json + editor list
+│       └── terminal-ids/   #   shipped `agents` list + copyable terminal-id chips
+│                           #   (rebased from dendenlarin/herdr-terminal-ids onto 0.1.16)
+├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
+│                           #   crash/reboot (herdr-core#13 workaround)
+├── skills/SKILL.md         # the `herdr` agent skill (omp + claude)
+└── link-herdr.sh           # one-shot setup, see below
+```
+
+**Deliberately not tracked:**
+
+- **Shipped mods and layouts** (`spaces`, `agents`, `tabs`, `win98`,
+  `machine-add`, `workspace-*`, `terminals-bar/-pane`, `menu`, `prompt`,
+  `confirm`, `help`, `toast`, `picker`, `peek`, `pane`, `worktree`, `files`,
+  `changes`, `new-menu`, layouts `main`/`terminals`/`win98`, both themes): the
+  app ships them; a fresh install recreates them. Tracking them would churn the
+  repo on every Herdr update. Verified against the app binary, which embeds
+  their source.
+- **`tmux-prefix`** mod and the `ctrl-b` key entries that reference it: fetched
+  from upstream, not ours; grab it again on a new machine if wanted.
+- Generated/runtime files: `gpui-kit.d.ts`, `jsconfig.json` (rewritten by the
+  app per mod), `data/`, `shared.json`, `installed.json`, `view.json`,
+  `windows.json`, `telemetry/`, `frame/`, `icons/`.
+- Layout **click state** (`layouts/.state/`): per-machine, don't merge.
+
+## Fresh machine setup
+
+1. Install Herdr (app + core) and start the app once so `~/.config/herdr-app`
+   exists with its shipped mods/layouts. Linux: download the release for your
+   distro; `herdr-core` (`hc`) and `herdr-app` land in `~/.local/bin`.
+2. Clone this repo:
+   ```sh
+   git clone git@github.com:jeffvandyke/dotfiles.git ~/dotfiles
+   ```
+3. Link the customizations:
+   ```sh
+   ~/dotfiles/herdr/link-herdr.sh
+   ```
+   Existing personal files are moved to
+   `~/.config/herdr-app/.backup-pre-dotfiles/<timestamp>/` first, then symlinked.
+4. Restart the Herdr app, then verify:
+   ```sh
+   herdr-app status        # "errors" must be empty
+   herdr-app ls            # spaces/tabs render with the main-md layout
+   ```
+5. Session restore (macOS; the launchd plist is written by the script):
+   ```sh
+   restore-herdr install --auto   # snapshot every minute + auto-restore
+   ```
+   Linux: no launchd — run `restore-herdr tick --auto` from a systemd user
+   timer (`OnUnitActiveSec=60`) or a crontab line instead.
+6. Agent skill: `link-herdr.sh` symlinks `skills/` into both
+   `~/.omp/agent/skills/herdr` and `~/.claude/skills/herdr`.
+
+## Keeping machines in sync
+
+Everything is a symlink back into this repo, so `git pull` updates all of it;
+the app hot-reloads mods/keys/layouts on save. After editing a mod:
+
+```sh
+herdr-app check ~/.config/herdr-app/mods/<name>
+herdr-app status
+```
+
+Layout `main-md.json` is a clone of the shipped `main` at app version **0.1.15**.
+After a Herdr upgrade, consider re-cloning (`layout.clone`) and re-applying our
+tweaks if the shipped layout changed meaningfully.
