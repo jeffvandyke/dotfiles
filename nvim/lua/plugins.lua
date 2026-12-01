@@ -36,6 +36,23 @@ return {
 		},
 	},
 
+	-- Reads aloud from the cursor, or the visual selection, with a local voice. The <leader>m keys
+	-- work like a media player's buttons. :checkhealth simple-file-tts checks the setup.
+	-- To work on it from ~/projects/simple-file-tts instead, add `dev = true` (don't push that).
+	{
+		"jeffvandyke/simple-file-tts",
+		lazy = false, -- it loads itself on first use; this keeps :TTS and :checkhealth available
+		build = "uv sync --frozen",
+		opts = {},
+		keys = {
+			{ "<leader>mm", "<cmd>TTS<cr>", mode = { "n", "x" }, desc = "Read aloud" },
+			{ "<leader>mp", "<cmd>TTS pause<cr>", desc = "Pause/resume reading" },
+			{ "<leader>ms", "<cmd>TTS stop<cr>", desc = "Stop reading" },
+			{ "<leader>mn", "<cmd>TTS next<cr>", desc = "Read the next part" },
+			{ "<leader>mN", "<cmd>TTS prev<cr>", desc = "Read the previous part" },
+		},
+	},
+
 	----------------------------------------------------------------------------
 	-- Miscellanous
 	----------------------------------------------------------------------------
