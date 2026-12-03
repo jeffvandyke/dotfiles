@@ -169,3 +169,9 @@ tracking Karabiner backups or unrelated apps.
   After the change (Easy Move+Resize on Cmd+Ctrl+Opt, mouse enabled) Ctrl+click opens links and Super+drag still
   moves windows. herdr's hover underline does not appear for Ctrl (it needs a real Cmd).
 - Hammerspoon needs a config reload after Accessibility is granted; `hs` must be called with `-t`.
+- **`karabiner.json` is copied by `link-mac.sh`, not symlinked.** Observed 2026-12-03: Karabiner's GUI replaces a
+  symlink with a regular file on first save, and its log shows no reload after an edit made through the symlink
+  (reloads appear only at 13:52 and at the 15:05:52 GUI save). So repo edits never applied, which is also why
+  reverting the trackpad change had no effect until a GUI save forced a reload.
+- **Built-in trackpad recovery.** After the trackpad was enabled in `devices[]` it was unresponsive for about 70
+  minutes (grabbed from 13:52). It worked again once Karabiner reloaded a config without that entry.

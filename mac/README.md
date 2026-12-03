@@ -8,7 +8,7 @@ Design and rationale: [docs/linux-interop-design.md](docs/linux-interop-design.m
 
 ```
 mac/
-├── karabiner/karabiner.json      # all key/mouse remaps (symlinked to ~/.config/karabiner/)
+├── karabiner/karabiner.json      # all key/mouse remaps (COPIED to ~/.config/karabiner/, not symlinked)
 ├── karabiner/check-config.py     # structural checks: python3 -I mac/karabiner/check-config.py mac/karabiner/karabiner.json
 ├── hammerspoon/                  # scroll over Chrome's tab strip to switch tabs
 ├── prefs/                        # exported Easy Move+Resize (userPrefs) and Rectangle preferences
@@ -82,7 +82,12 @@ Ignored on purpose: remote-desktop/VM apps (the remote OS handles keys), the bui
 - **Easy Move+Resize keeps its settings in a generic `userPrefs` defaults domain**, not its bundle ID
   (`defaults read userPrefs`).
 - **VS Code / Cursor** run their own Windows-style keymap, so most Ctrl rules skip them (see the design doc).
-- **Karabiner rewrites `karabiner.json`** when you change settings in its GUI; commit the result.
+- **`karabiner.json` is copied, not symlinked.** Karabiner's GUI replaces a symlink with a regular file on its
+  first save, and Karabiner does not reload when a symlink's *target* changes (edits made in the repo silently
+  never applied). `link-mac.sh` copies it (backing up a differing local file first). After changing settings in
+  the Karabiner GUI, copy the result back and commit it:
+  `cp ~/.config/karabiner/karabiner.json ~/dotfiles/mac/karabiner/karabiner.json`.
+  After editing the repo copy, run `link-mac.sh` again to push it live.
 - **Scroll tab switching** is tuned in `hammerspoon/scrolltabs.lua` (`TAB_STRIP_HEIGHT`, `INVERT`, ...).
   Logic tests: `luajit mac/hammerspoon/scrolltabs_logic_test.lua` (run from the repo root).
 - Not tracked: Karabiner's `automatic_backups/` and old backups, and apps unrelated to keyboard quirks.
