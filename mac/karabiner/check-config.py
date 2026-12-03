@@ -156,6 +156,19 @@ def main(path):
     if tap["to"] != [{"key_code": "left_command", "lazy": True}]:
         fail("Super tap must keep left_command held lazily")
 
+    # --- pointing devices: the mouse must be modified, the built-in trackpad must not ---
+    # Karabiner leaves mice/trackpads alone unless devices[] enables them, and the click
+    # rules (Ctrl+click, Super+click) only fire for enabled pointers.
+    # Enabling the built-in trackpad ({"is_pointing_device": true} with no ids) made it
+    # unresponsive on this Mac (2026-12-03), so it is deliberately left off.
+    mouse = {"is_pointing_device": True, "product_id": 50504, "vendor_id": 1133}  # Logitech USB receiver
+    trackpad = {"is_pointing_device": True}
+    devices = cfg["profiles"][0].get("devices", [])
+    if not any(d["identifiers"] == mouse and d.get("ignore") is False for d in devices):
+        fail("Logitech mouse not enabled in devices[]: %s" % mouse)
+    if any(d["identifiers"] == trackpad and d.get("ignore") is False for d in devices):
+        fail("built-in trackpad must not be enabled in devices[] (made it unresponsive)")
+
     if failures:
         print("\n".join(failures))
         return 1
