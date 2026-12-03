@@ -1,0 +1,7 @@
+# Interop-related apps only. Install with:  brew bundle --file=mac/Brewfile
+# Karabiner-Elements: on a machine where it was installed by hand, skip it:
+#   HOMEBREW_BUNDLE_CASK_SKIP=karabiner-elements brew bundle --file=mac/Brewfile
+cask "karabiner-elements"   # Ctrl->Cmd, terminal layer, Super rules
+cask "easy-move+resize"     # Super+drag moves, Super+right-drag resizes windows
+cask "rectangle"            # window tiling (Super+arrows via Karabiner)
+cask "hammerspoon"          # scroll over Chrome tab strip switches tabs
