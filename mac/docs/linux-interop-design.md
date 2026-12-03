@@ -149,3 +149,23 @@ No installs are needed: Rectangle and Hammerspoon are already installed.
 
 Built-in keyboard remapping, Kanata/keyd, a generated (karabiner.ts) config, any change to herdr's `keys.json`,
 tracking Karabiner backups or unrelated apps.
+
+## Deviations (as built)
+
+- Rectangle and Easy Move+Resize preferences are exported to `mac/prefs/*.plist` and imported with
+  `apply-prefs.sh`, instead of per-app folders. Easy Move+Resize's domain is the generic `userPrefs`, not its bundle ID.
+- The catch-all is three groups (A/W/B) to preserve today's per-key app exclusions; Ctrl+T now follows the
+  terminal list. Keys with dedicated rules (`y l r h j u 1-9`) are outside it.
+- "Ctrl+Left Click -> Cmd+Left Click" stayed global (scoping it would have broken Ctrl+click in browsers).
+- Super+Up/Down map to Rectangle's maximize/restore (Ctrl+Opt+Return / Ctrl+Opt+Delete), not top/bottom half.
+- Print Screen -> Cmd+Shift+5 (screenshot UI); Super+Shift+S -> Cmd+Ctrl+Shift+4 (area to clipboard).
+- **Pointing devices (not in the original design).** Karabiner ignores mice unless `devices[]` enables them, so the
+  click rules, including the pre-existing Ctrl+click rule, never fired. The Logitech USB receiver (1133:50504) is
+  now enabled. Enabling the built-in trackpad made it unresponsive and was reverted, so Ctrl+click works with the
+  mouse only. `check-config.py` asserts both.
+- **Baseline evidence for the URL-click bug (2026-12-03, before the change):** Super+click started a window drag
+  with no movement (and herdr drew the link underline), i.e. Easy Move+Resize on Cmd swallowed the click;
+  Ctrl+click opened macOS's right-click menu because the Ctrl->Cmd click rule never applied to the mouse.
+  After the change (Easy Move+Resize on Cmd+Ctrl+Opt, mouse enabled) Ctrl+click opens links and Super+drag still
+  moves windows. herdr's hover underline does not appear for Ctrl (it needs a real Cmd).
+- Hammerspoon needs a config reload after Accessibility is granted; `hs` must be called with `-t`.
