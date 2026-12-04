@@ -24,7 +24,7 @@ link() { # link <src> <dst>
 
 # karabiner.json is COPIED, not symlinked, for two reasons found the hard way:
 #  - Karabiner's GUI replaces a symlink with a regular file the first time it saves;
-#  - Karabiner does not reload when a symlink's target changes, so edits made in the repo never applied.
+#  - edits made through a symlink's target did not trigger a Karabiner reload (only a restart or GUI save did).
 # After changing settings in the Karabiner GUI, copy the result back into the repo:
 #   cp ~/.config/karabiner/karabiner.json ~/dotfiles/mac/karabiner/karabiner.json
 copy_karabiner() {

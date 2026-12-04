@@ -15,8 +15,16 @@ mac/
 ├── Brewfile                      # the apps
 ├── link-mac.sh                   # symlinks configs into place (re-runnable, backs up first)
 ├── apply-prefs.sh                # imports prefs/ (quit the apps first)
-└── docs/linux-interop-design.md  # why it is built this way
+├── test/test-link-mac.sh         # sandboxed test for link-mac.sh (throwaway $HOME)
+└── docs/
+    ├── how-it-works.md           # rule order, every chord, how to change/debug/recover, verification record
+    ├── known-issues.md           # open issues and resolved ones: REPORT NEW PROBLEMS HERE
+    └── linux-interop-design.md   # why it is built this way (original design + deviations as built)
 ```
+
+**Where to go:** something broken or odd -> [docs/known-issues.md](docs/known-issues.md) (add an entry).
+Wondering how a chord works or want to change one -> [docs/how-it-works.md](docs/how-it-works.md).
+Setting up a new Mac -> the next section.
 
 ## Fresh Mac setup
 
@@ -70,6 +78,13 @@ mac/
 
 Ignored on purpose: remote-desktop/VM apps (the remote OS handles keys), the built-in keyboard's physical layout.
 
+Notes on the table:
+- **Super+Down** is Rectangle's *Restore*. It works on a maximized window but is not the same as GNOME's behavior;
+  parity is an open item in [known-issues](docs/known-issues.md).
+- **Super+Shift+Left/Right** (move to another display) is configured but untested: there was only one display.
+- Everything in the table was hand-tested on 2026-12-03 except the items listed as untested or inferred in the
+  [verification record](docs/how-it-works.md#verification-record-hand-tested-2026-12-03).
+
 ## Notes, gotchas and known limitations
 
 - **Ctrl+click links in terminals:** Ctrl+click becomes Cmd+click (Karabiner), which herdr treats as "open link".
@@ -83,8 +98,8 @@ Ignored on purpose: remote-desktop/VM apps (the remote OS handles keys), the bui
   (`defaults read userPrefs`).
 - **VS Code / Cursor** run their own Windows-style keymap, so most Ctrl rules skip them (see the design doc).
 - **`karabiner.json` is copied, not symlinked.** Karabiner's GUI replaces a symlink with a regular file on its
-  first save, and Karabiner does not reload when a symlink's *target* changes (edits made in the repo silently
-  never applied). `link-mac.sh` copies it (backing up a differing local file first). After changing settings in
+  first save, and edits made through a symlink's *target* did not trigger a reload (the config was only re-read
+  after a Karabiner restart or a GUI save). `link-mac.sh` copies it (backing up a differing local file first). After changing settings in
   the Karabiner GUI, copy the result back and commit it:
   `cp ~/.config/karabiner/karabiner.json ~/dotfiles/mac/karabiner/karabiner.json`.
   After editing the repo copy, run `link-mac.sh` again to push it live.
