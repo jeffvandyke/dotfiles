@@ -11,7 +11,7 @@ for open problems see [known-issues.md](known-issues.md).
 | **Karabiner-Elements** | Remaps keys and mouse buttons before apps see them | `karabiner/karabiner.json` |
 | **Rectangle** | Tiles windows. Only responds to its own hotkeys (Ctrl+Opt+...) | `prefs/com.knollsoft.Rectangle.plist` |
 | **Easy Move+Resize** | Super+drag moves, Super+right-drag resizes any window | `prefs/userPrefs.plist` (generic domain name) |
-| **Hammerspoon** | Scroll over Chrome's tab strip switches tabs | `hammerspoon/*.lua` |
+| **Hammerspoon** | Scroll over Chrome's tab strip switches tabs; Ctrl+scroll zooms browser pages | `hammerspoon/*.lua` |
 | **macOS settings** | Natural scrolling off; apps need Accessibility/Input Monitoring | System Settings (see README) |
 
 Rectangle and Easy Move+Resize know nothing about Linux. Karabiner translates *your* Linux-style chord into the
@@ -113,7 +113,24 @@ in the top 40 points of its window, it swallows the scroll and sends Ctrl+Tab / 
 
 Tunables at the top of `scrolltabs.lua`: `TAB_STRIP_HEIGHT` (40), `POINTS_PER_TAB` (30, trackpad sensitivity),
 `IDLE_RESET` (0.4 s), `INVERT` (false = scroll down goes to the next tab, like Chrome on Linux). Max 3 tabs per event.
-The sign convention assumes natural scrolling is **off**.
+The sign convention assumes natural scrolling is **off**. With Ctrl held it steps aside (see the next section).
+
+## Ctrl+scroll zoom (Hammerspoon)
+
+Linux zooms a page on Ctrl+scroll. Chrome on macOS has **no wheel zoom at all**: tested 2026-12-04, neither Ctrl+scroll
+nor Cmd+scroll does anything (only Figma zooms, because the page handles the wheel itself). So rewriting modifier
+flags cannot work. Instead `scrollzoom.lua` swallows Ctrl+scroll and presses **Cmd+=** (scroll up, zoom in) or
+**Cmd+-** (scroll down, zoom out): the same discrete steps as the keyboard, which is also what Chrome on Linux does.
+
+- Only when Ctrl is held alone (not with Cmd/Alt/Shift) and the frontmost app is in `ZOOM_APPS` (Chrome, Brave, Edge,
+  Firefox, Safari, Arc). Other apps get the plain event, because an unhandled Cmd+= makes macOS beep on every notch.
+- Not on browser tabs whose title contains an entry of `PASSTHROUGH_TITLES` (default `Figma`): those pages zoom
+  their canvas on Ctrl+scroll themselves and would lose cursor-centered zoom if the scroll became keystrokes.
+- The keystrokes are posted by Hammerspoon directly, so Karabiner never sees them (no Ctrl->Cmd double mapping).
+- `scrollzoom_logic.lua` is pure logic (modifier check, title match, accumulator) with luajit tests. It reuses the
+  accumulator from `scrolltabs_logic.lua`; at most 3 zoom steps per event, `POINTS_PER_STEP` (40) sets trackpad speed.
+- `init.lua` also runs a 5-second watchdog that restarts either tap if macOS switched it off. macOS does that when
+  Hammerspoon stalls briefly; a slow Accessibility call to Chrome was enough while this was being built.
 
 ## How to change things
 
@@ -134,7 +151,8 @@ differing live file). `karabiner.json` is *copied*, not symlinked, because the G
 one did not trigger a reload.
 
 **Retune scrolling / add a browser.** Edit the constants or the `BROWSERS` table in `hammerspoon/scrolltabs.lua`, then
-reload (below).
+reload (below). For Ctrl+scroll zoom: add a bundle ID to `ZOOM_APPS`, or a title fragment to `PASSTHROUGH_TITLES`, in
+`hammerspoon/scrollzoom.lua`.
 
 ## Checks and debugging
 
@@ -146,9 +164,9 @@ reload (below).
 | Connected devices (and IDs) | `/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli --list-connected-devices` |
 | Watch what a key really sends | Karabiner-EventViewer app |
 | Karabiner logs | `/var/log/karabiner/core_service.log`, `~/.local/share/karabiner/log/console_user_server.log` (look for `Load .../karabiner.json`) |
-| Scroll logic tests | `luajit mac/hammerspoon/scrolltabs_logic_test.lua` (from the repo root) |
+| Scroll logic tests | `luajit mac/hammerspoon/scrolltabs_logic_test.lua` and `luajit mac/hammerspoon/scrollzoom_logic_test.lua` (from the repo root) |
 | link script test | `bash mac/test/test-link-mac.sh` (uses a throwaway `$HOME`) |
-| Reload Hammerspoon | `hs -t 5 -c 'hs.reload()'` then `hs -t 5 -c 'print(scrollTabs.isRunning())'` |
+| Reload Hammerspoon | `hs -t 5 -c 'hs.reload()'` then `hs -t 5 -c 'print(scrollTabs.isRunning(), scrollZoom.isRunning())'` |
 | Easy Move+Resize chord | `defaults read userPrefs ModifierFlags` |
 
 Always give `hs` a timeout (`-t 5`): without it the client hangs forever when Hammerspoon is not answering.

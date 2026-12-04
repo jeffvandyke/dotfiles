@@ -44,7 +44,7 @@ copy_karabiner() {
 }
 copy_karabiner
 
-for f in init scrolltabs scrolltabs_logic; do
+for f in init scrolltabs scrolltabs_logic scrollzoom scrollzoom_logic; do
   link "$REPO/hammerspoon/$f.lua" "$HOME/.hammerspoon/$f.lua"
 done
 

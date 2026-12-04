@@ -33,7 +33,7 @@ rm -f "$K"; echo 'edited-in-gui' > "$K"
 run
 ok "a locally edited file is backed up before being overwritten" '[[ $(nbackups) -eq 2 ]]'
 ok "repo karabiner.json was not modified by the test" '[[ "$(head -c 1 "$REPO/karabiner/karabiner.json")" == "{" ]]'
-ok "hammerspoon files are symlinks" '[[ -L "$T/.hammerspoon/init.lua" && -L "$T/.hammerspoon/scrolltabs.lua" && -L "$T/.hammerspoon/scrolltabs_logic.lua" ]]'
+ok "hammerspoon files are symlinks" '[[ -L "$T/.hammerspoon/init.lua" && -L "$T/.hammerspoon/scrolltabs.lua" && -L "$T/.hammerspoon/scrolltabs_logic.lua" && -L "$T/.hammerspoon/scrollzoom.lua" && -L "$T/.hammerspoon/scrollzoom_logic.lua" ]]'
 
 rm -rf "$T"
 [[ $fails -eq 0 ]] && echo "all passed" || { echo "$fails failed"; exit 1; }

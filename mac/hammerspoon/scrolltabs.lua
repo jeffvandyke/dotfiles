@@ -25,6 +25,7 @@ local function unitsFrom(e)
 end
 
 local function handle(e)
+  if e:getFlags().ctrl then return false end  -- Ctrl+scroll is zoom (scrollzoom.lua), even over the tab strip
   local app = hs.application.frontmostApplication()
   if not app or not BROWSERS[app:bundleID()] then return false end
   local win = app:focusedWindow()

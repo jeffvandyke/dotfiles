@@ -10,7 +10,7 @@ Design and rationale: [docs/linux-interop-design.md](docs/linux-interop-design.m
 mac/
 ├── karabiner/karabiner.json      # all key/mouse remaps (COPIED to ~/.config/karabiner/, not symlinked)
 ├── karabiner/check-config.py     # structural checks: python3 -I mac/karabiner/check-config.py mac/karabiner/karabiner.json
-├── hammerspoon/                  # scroll over Chrome's tab strip to switch tabs
+├── hammerspoon/                  # scroll over Chrome's tab strip to switch tabs; Ctrl+scroll zooms browser pages
 ├── prefs/                        # exported Easy Move+Resize (userPrefs) and Rectangle preferences
 ├── Brewfile                      # the apps
 ├── link-mac.sh                   # symlinks configs into place (re-runnable, backs up first)
@@ -75,6 +75,7 @@ Setting up a new Mac -> the next section.
 | Screenshot UI / area to clipboard | Print Screen / Super+Shift+S | |
 | Switch apps | Alt+Tab | Mission Control is on Cmd+Tab |
 | Switch tabs | Scroll over Chrome's tab strip | Hammerspoon |
+| Zoom a web page | Ctrl+scroll | Hammerspoon sends Cmd+= / Cmd+-; browsers only, not on Figma tabs |
 
 Ignored on purpose: remote-desktop/VM apps (the remote OS handles keys), the built-in keyboard's physical layout.
 
@@ -105,4 +106,6 @@ Notes on the table:
   After editing the repo copy, run `link-mac.sh` again to push it live.
 - **Scroll tab switching** is tuned in `hammerspoon/scrolltabs.lua` (`TAB_STRIP_HEIGHT`, `INVERT`, ...).
   Logic tests: `luajit mac/hammerspoon/scrolltabs_logic_test.lua` (run from the repo root).
+- **Ctrl+scroll zoom** is tuned in `hammerspoon/scrollzoom.lua` (`ZOOM_APPS`, `PASSTHROUGH_TITLES`, `POINTS_PER_STEP`).
+  Logic tests: `luajit mac/hammerspoon/scrollzoom_logic_test.lua`.
 - Not tracked: Karabiner's `automatic_backups/` and old backups, and apps unrelated to keyboard quirks.

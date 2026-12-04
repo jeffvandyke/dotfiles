@@ -30,6 +30,16 @@ how things work is in [how-it-works.md](how-it-works.md).
 - Ctrl+H/J/U/Shift+I map to Chrome's Mac shortcuts. Firefox and Safari use different Mac shortcuts for some of these
   (e.g. Firefox view-source is Cmd+U), so they may not match there.
 
+### Ctrl+scroll zoom: built 2026-12-04, awaiting hand test
+- Built after finding that Chrome on macOS ignores both Ctrl+scroll and Cmd+scroll (see `how-it-works.md`). The logic
+  is unit-tested and both taps load, but the end-to-end zoom has **not** been hand-verified yet. Check: Ctrl+scroll
+  zooms a plain page in Chrome (up = in), does nothing odd over the tab strip, and still works as before on Figma.
+- Works only in the browsers listed in `ZOOM_APPS`, and only Chrome is a target; the rest use the same Cmd+= / Cmd+-
+  shortcuts but are untested. Non-browser apps (VS Code, Preview, terminals, ...) are deliberately not covered.
+- Figma tabs are recognised by the word "Figma" in the window title; a renamed tab or another canvas app
+  (Google Maps, Miro, ...) needs an entry in `PASSTHROUGH_TITLES`.
+- Hand-held test results (zoom steps, trackpad feel) may call for tuning `POINTS_PER_STEP`.
+
 ### Multi-display shortcuts are untested
 - Super+Shift+Left/Right -> Rectangle's previous/next display. Only one display was available when this was built.
 
@@ -49,6 +59,9 @@ how things work is in [how-it-works.md](how-it-works.md).
 ### Setup gotchas to remember
 - Hammerspoon must be reloaded after Accessibility is granted, or its scroll tap stays disabled.
 - Always call `hs` with `-t 5`; without it the client hangs forever if Hammerspoon is not answering.
+- Do not run long or blocking Lua through `hs -c` (sleeps, walking Chrome's Accessibility tree): it stalls Hammerspoon's
+  main thread and macOS switches the scroll taps off. The watchdog in `init.lua` restarts them within 5 s, but avoid it.
+  Setting `AXEnhancedUserInterface`/`AXManualAccessibility` on Chrome makes its Accessibility replies very slow too.
 - A different mouse needs its own `devices[]` entry (Karabiner > Devices > "Modify events") for Ctrl+click to work.
 - Tab-strip height (40 pt) is tuned for Chrome's default; change `TAB_STRIP_HEIGHT` if a theme or setting moves it.
 
