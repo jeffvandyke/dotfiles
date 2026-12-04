@@ -17,6 +17,8 @@ herdr/
 │       ├── files-md/       #   clone of shipped `files` + Source⇄Markdown preview toggle
 │       ├── md-view/        #   floating markdown reader (opened from Files panel)
 │       ├── on-screen/      #   clone of shipped `path-menu`, our config.json + editor list
+│       ├── spaces-flat/    #   clone of shipped `spaces` with worktree nesting off (one line:
+│       │                   #   `nested` in main.js), so multi-repo spaces stay top-level
 │       └── terminal-ids/   #   shipped `agents` list + copyable terminal-id chips
 │                           #   (rebased from dendenlarin/herdr-terminal-ids onto 0.1.16)
 ├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
