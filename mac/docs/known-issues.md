@@ -30,12 +30,13 @@ how things work is in [how-it-works.md](how-it-works.md).
 - Ctrl+H/J/U/Shift+I map to Chrome's Mac shortcuts. Firefox and Safari use different Mac shortcuts for some of these
   (e.g. Firefox view-source is Cmd+U), so they may not match there.
 
-### Ctrl+scroll zoom: built 2026-12-04, awaiting hand test
-- Built after finding that Chrome on macOS ignores both Ctrl+scroll and Cmd+scroll (see `how-it-works.md`). The logic
-  is unit-tested and both taps load, but the end-to-end zoom has **not** been hand-verified yet. Check: Ctrl+scroll
-  zooms a plain page in Chrome (up = in), does nothing odd over the tab strip, and still works as before on Figma.
-- Works only in the browsers listed in `ZOOM_APPS`, and only Chrome is a target; the rest use the same Cmd+= / Cmd+-
-  shortcuts but are untested. Non-browser apps (VS Code, Preview, terminals, ...) are deliberately not covered.
+### Ctrl+scroll zoom: only Chrome is hand-verified
+- Built after finding that Chrome on macOS ignores both Ctrl+scroll and Cmd+scroll (see `how-it-works.md`).
+  Ctrl+scroll zoom in Chrome was confirmed by hand on 2026-12-04.
+- **Not individually tested:** Ctrl+scroll over the tab strip (should zoom, not switch tabs), a Figma tab (should
+  keep its own canvas zoom), and trackpad feel (tune `POINTS_PER_STEP` if one swipe jumps several steps).
+- Works only in the browsers listed in `ZOOM_APPS`; the others use the same Cmd+= / Cmd+- shortcuts but are
+  untested. Non-browser apps (VS Code, Preview, terminals, ...) are deliberately not covered.
 - Figma tabs are recognised by the word "Figma" in the window title; a renamed tab or another canvas app
   (Google Maps, Miro, ...) needs an entry in `PASSTHROUGH_TITLES`.
 - Hand-held test results (zoom steps, trackpad feel) may call for tuning `POINTS_PER_STEP`.

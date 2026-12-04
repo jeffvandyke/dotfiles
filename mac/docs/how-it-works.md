@@ -188,7 +188,7 @@ Verified by hand: Chrome Ctrl+C/V/T, Ctrl+H/J/U, Ctrl+Shift+I, Ctrl+Shift+Tab, w
 and Ctrl+H not hiding the app; VS Code Ctrl chords reaching the vim extension; terminal Ctrl+C (SIGINT), Ctrl+W and
 Alt+B/F pass-through, Ctrl+Shift+V paste; Super+Left/Right/Up, Super+Down on a maximized window, Super+L,
 Super tap -> Spotlight, Super+drag, Print Screen, Super+Shift+S; Ctrl+click opening a link in herdr; no repeating
-streams in EventViewer for Ctrl+C and Super+Left.
+streams in EventViewer for Ctrl+C and Super+Left. Verified 2026-12-04: Ctrl+scroll zoom in Chrome.
 
 Inferred, not individually tested: the rest of the terminal layer (Ctrl+Shift+T/W/C/N/F, Ctrl+PgUp/PgDn, Alt+1-9)
 shares Ctrl+Shift+V's rule structure and is covered by `check-config.py`; the other catch-all keys share the verified
