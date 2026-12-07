@@ -70,6 +70,7 @@ fi
 export CAPACITOR_ANDROID_STUDIO_PATH=/usr/bin/android-studio
 
 alias cl="claude"
+alias clh="claude --model claude-haiku-5-5"
 
 # Local LLM via llama-server on :8090 (Qwen3-Coder-30B-A3B Q3_K_S Vulkan)
 # Start the server first:  local-llm start
