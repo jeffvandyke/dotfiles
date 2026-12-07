@@ -21,7 +21,7 @@ herdr/
 │                           #   (rebased from dendenlarin/herdr-terminal-ids onto 0.1.16)
 ├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
 │                           #   crash/reboot (herdr-core#13 workaround)
-├── skills/SKILL.md         # the `herdr` agent skill (omp + claude)
+├── skills/SKILL.md         # the `herdr` agent skill: quick recipes + rules, links to the live manuals
 └── link-herdr.sh           # one-shot setup, see below
 ```
 
@@ -70,8 +70,9 @@ herdr/
    ```
    Linux: no launchd — run `restore-herdr tick --auto` from a systemd user
    timer (`OnUnitActiveSec=60`) or a crontab line instead.
-6. Agent skill: `link-herdr.sh` symlinks `skills/` into both
-   `~/.omp/agent/skills/herdr` and `~/.claude/skills/herdr`.
+6. Agent skill: `link-herdr.sh` symlinks `skills/` into `~/.omp/agent/skills/herdr`, `~/.agents/skills/herdr` (omp on
+   Linux) and `~/.claude/skills/herdr`. It is deliberately short: the quick recipes plus rules, and it points at
+   `hc --skill` / `herdr-app --skill` for the live manuals. `agent-workflow` no longer carries its own copy.
 
 ## Keys: one file, Linux chords everywhere
 

@@ -7,7 +7,7 @@
 # What it links: keys.json (one file for Linux and macOS, see README),
 # programs.json, layouts/main-md.json,
 # mods/{files-md,md-view,on-screen,terminal-ids}, plus bin/restore-herdr onto PATH
-# and the herdr skill for omp/claude.
+# and the herdr skill for omp/claude (omp reads ~/.agents/skills on Linux).
 #
 # Shipped mods/layouts (spaces, agents, win98, main, ...) are NOT linked: a fresh
 # Herdr install recreates them. tmux-prefix is not included (fetch it again from
@@ -54,7 +54,7 @@ ln -sfn "$REPO/bin/restore-herdr" "$HOME/.local/bin/restore-herdr"
 echo "linked ~/.local/bin/restore-herdr  (then run: restore-herdr install --auto)"
 
 # Agent skill for omp and claude
-for skill_home in "$HOME/.omp/agent/skills" "$HOME/.claude/skills"; do
+for skill_home in "$HOME/.omp/agent/skills" "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   mkdir -p "$skill_home"
   link "$REPO/skills" "$skill_home/herdr"
 done
