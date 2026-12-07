@@ -45,8 +45,9 @@ how things work is in [how-it-works.md](how-it-works.md).
 - Super+Shift+Left/Right -> Rectangle's previous/next display. Only one display was available when this was built.
 
 ### Not individually hand-tested
-- Terminal Ctrl+Shift+T/W/C/N/F, Ctrl+PgUp/PgDn and Alt+1-9: inferred from Ctrl+Shift+V working and from
-  `check-config.py` (identical rule structure). If one misbehaves, report it here.
+- Terminal Ctrl+Shift+W/C/N and Alt+1-9: inferred from the verified terminal chords (Ctrl+Shift+V, and since
+  2026-12-07 Ctrl+Shift+T, Ctrl+Shift+F and Ctrl+PgUp/PgDn) and from `check-config.py` (identical rule structure).
+  If one misbehaves, report it here.
 - Super+click must not open Spotlight (Super+drag was verified; a plain Super+click was not reported).
 
 ### Housekeeping observations (not diagnosed)

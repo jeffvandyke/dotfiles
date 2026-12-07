@@ -24,6 +24,7 @@ Your own terminal address is `$HC_TERMINAL_ID`. It is not a pane ID.
 
 ## Rules that apply every time
 
+- **Never steal the person's focus.** They may be typing or reading in another tab. Always pass `--focus false` to `herdr-app do tab.new` and `space.new`: tested 2026-12-07, it leaves the shown space, tab and focused pane unchanged. Do not call `agent.focus`, `pane.focus`, `terminal.show`, `*.select` or `*.next/prev` unless the person asked to be taken there. `terminal.open` and `pane.split` have no focus option, so for a background agent use `tab.new --focus false`, not those. Herdr itself posts a click-to-go toast and a sound when a terminal finishes or blocks while the person isn't looking; a new agent gets no such toast (no CLI command for one was found), so name the new terminal id (e.g. `t5p`) in your report instead.
 - Only clean up terminals you started: `hc kill <t>; hc rm <t>`. `hc ls` includes the person's other live work.
 - Never `hc server stop|restart` or stop/restart the Herdr app unless the person asks. It affects every terminal.
 - A `blocked` terminal needs a person's decision. Read its screen and ask. Do not use `send --force` to get past a permission prompt.

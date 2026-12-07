@@ -190,6 +190,8 @@ Alt+B/F pass-through, Ctrl+Shift+V paste; Super+Left/Right/Up, Super+Down on a m
 Super tap -> Spotlight, Super+drag, Print Screen, Super+Shift+S; Ctrl+click opening a link in herdr; no repeating
 streams in EventViewer for Ctrl+C and Super+Left. Verified 2026-12-04: Ctrl+scroll zoom in Chrome.
 
-Inferred, not individually tested: the rest of the terminal layer (Ctrl+Shift+T/W/C/N/F, Ctrl+PgUp/PgDn, Alt+1-9)
-shares Ctrl+Shift+V's rule structure and is covered by `check-config.py`; the other catch-all keys share the verified
+Also verified by hand 2026-12-07: terminal Ctrl+Shift+T, Ctrl+Shift+F and Ctrl+PgUp/PgDn (tab switching).
+
+Inferred, not individually tested: the rest of the terminal layer (Ctrl+Shift+W/C/N, Alt+1-9)
+shares the verified chords' rule structure and is covered by `check-config.py`; the other catch-all keys share the verified
 keys' structure. Not testable here: Super+Shift+Left/Right (needs a second display).
