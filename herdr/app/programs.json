@@ -1,5 +1,14 @@
 {
   "programs": {
-    "omp": { "name": "omp", "icon": "icons/pi.svg", "tint": true, "tile": "#1f2937", "run": ["omp"] }
+    "claude": { "name": "Claude", "run": ["claude"] },
+    "omp": {
+      "name": "omp",
+      "icon": "icons/pi.svg",
+      "tint": true,
+      "tile": "#6d28d9",
+      "color": "#ffffff",
+      "match": ["omp"],
+      "run": ["omp"]
+    }
   }
 }
