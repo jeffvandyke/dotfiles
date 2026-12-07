@@ -5,3 +5,6 @@
 # herdr: app-rewritten generated files
 herdr/app/mods/*/gpui-kit.d.ts
 herdr/app/mods/*/jsconfig.json
+
+# task worktrees
+.worktrees/
