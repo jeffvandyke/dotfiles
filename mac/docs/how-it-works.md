@@ -43,6 +43,7 @@ chain or loop (checked in Karabiner-EventViewer: one event per press, no repeati
 ## App groups
 
 - **TERMINALS** (terminal layer applies; catch-all does not): Terminal, iTerm2, Hyper, Alacritty, kitty, herdr.
+  herdr is on the list only for the catch-all exclusion and the mouse rules: it gets no terminal layer, see below.
 - **PASSTHROUGH** (nothing is remapped): remote desktop, VMs and Parsec, X11. The remote OS does its own mapping.
   TERMINALS plus PASSTHROUGH is the long `frontmost_application_unless` list in the catch-all rules.
 - **VS Code / Cursor**: run their own Windows-style keymap, so most Ctrl rules skip them.
@@ -65,13 +66,17 @@ deliberately: Cmd+L/R/digits mean other things elsewhere), `h` `j` `u` (browser 
 ## Terminal layer (TERMINALS only)
 
 Plain Ctrl passes through untouched, so Ctrl+C is SIGINT. Linux terminal chords map to the Cmd versions the Mac
-terminals and herdr understand:
+terminals understand:
 
 - Ctrl+Shift+C / V / T / W / N / F -> Cmd+C / V / T / W / N / F
 - Ctrl+PgUp / PgDn -> Cmd+Shift+[ / ] (previous / next tab)
 - Alt+1-9 -> Cmd+1-9 (select tab)
 
-herdr's own `keys.json` is not modified; it keeps its Cmd bindings.
+**herdr is the exception.** It binds Linux chords itself (`herdr/app/keys.json`, shared with the Linux tower), so Karabiner
+leaves its keyboard alone: no terminal layer, and Ctrl+Arrow / Ctrl+Shift+Arrow / Ctrl+Backspace are *not* turned into
+Option+... either (herdr's `terminal` section binds `ctrl-left` etc. for word movement, while `alt-left` moves between panes).
+Alt+h/j/k/l, Alt+arrows, Alt+1-9, Ctrl+1-9 and every `ctrl-shift-*` chord therefore reach herdr as pressed. This relies on herdr's
+`option_as_alt` setting being `"on"` (it is in `herdr/app/settings.json`, which `link-herdr.sh` links) so Option arrives as Alt. Ctrl+click -> Cmd+click is unchanged.
 
 ## Super (Windows) key
 
@@ -192,6 +197,13 @@ streams in EventViewer for Ctrl+C and Super+Left. Verified 2026-12-04: Ctrl+scro
 
 Also verified by hand 2026-12-07: terminal Ctrl+Shift+T, Ctrl+Shift+F and Ctrl+PgUp/PgDn (tab switching).
 
-Inferred, not individually tested: the rest of the terminal layer (Ctrl+Shift+W/C/N, Alt+1-9)
+**herdr keyboard unification (2026-12-07, not yet hand-tested on the Mac):** the herdr results above (Ctrl+Shift+T/F, Ctrl+PgUp/PgDn,
+Ctrl+W/Alt+B/F pass-through, Ctrl+Shift+V) were verified with the old Cmd-translation and must be re-checked now that herdr gets the raw
+chords. Checklist: Ctrl+Shift+T/W/N/F/C/V, Ctrl+PgUp/PgDn, Ctrl+1-9 (tabs), Alt+1-9 (spaces), Alt+h/j/k/l and Alt+arrows (focus panes),
+Ctrl+Left/Right (word jump at a shell prompt, must not move panes), Ctrl+Backspace (delete word), Ctrl+Shift+M (on-screen menu).
+Watch for macOS itself grabbing Ctrl+Left/Right/Up/Down (Mission Control "Move left/right a space"): if herdr stops seeing them, turn
+those shortcuts off in System Settings > Keyboard > Keyboard Shortcuts > Mission Control.
+
+Inferred, not individually tested: the rest of the terminal layer for other terminals (Ctrl+Shift+W/C/N, Alt+1-9)
 shares the verified chords' rule structure and is covered by `check-config.py`; the other catch-all keys share the verified
 keys' structure. Not testable here: Super+Shift+Left/Right (needs a second display).

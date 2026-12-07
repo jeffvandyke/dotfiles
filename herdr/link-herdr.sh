@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # link-herdr: link this repo's Herdr customizations into ~/.config/herdr-app.
-# Safe to re-run: existing personal files are backed up, never overwritten blindly.
+# Safe to re-run: anything already at a target (a file, a folder, or a symlink pointing
+# somewhere else, e.g. into another repo) is moved to a backup first, never overwritten
+# blindly. A symlink that already points at this repo is left alone.
 #
-# What it links: keys.json, settings.json, programs.json, layouts/main-md.json,
+# What it links: keys.json (one file for Linux and macOS, see README), settings.json,
+# programs.json, layouts/main-md.json,
 # mods/{files-md,md-view,on-screen,terminal-ids}, plus bin/restore-herdr onto PATH
 # and the herdr skill for omp/claude.
 #
@@ -17,7 +20,7 @@ BACKUP="$APP/.backup-pre-dotfiles/$(date +%Y%m%d-%H%M%S)"
 
 link() { # link <src> <dst>
   local src=$1 dst=$2
-  if [[ -e "$dst" && ! -L "$dst" ]]; then
+  if [[ ( -e "$dst" || -L "$dst" ) && "$(readlink "$dst")" != "$src" ]]; then
     mkdir -p "$BACKUP/$(dirname "${dst#"$APP"/}")"
     mv "$dst" "$BACKUP/${dst#"$APP"/}"
     echo "backed up existing: ${dst#"$HOME"/} -> ${BACKUP#"$HOME"/}"

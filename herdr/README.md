@@ -9,7 +9,7 @@ skill. Synced across machines via this repo.
 ```
 herdr/
 ├── app/                    # ~/.config/herdr-app pieces (symlinked, not copied)
-│   ├── keys.json           # key bindings (panes, spaces, tmux-prefix overlay)
+│   ├── keys.json           # key bindings, ONE file for Linux and macOS (see "Keys")
 │   ├── settings.json       # zoom, fonts behavior, option-as-alt
 │   ├── programs.json       # program icons (omp)
 │   ├── layouts/main-md.json# personal clone of the shipped "main" layout (v0.1.15)
@@ -71,6 +71,17 @@ herdr/
    timer (`OnUnitActiveSec=60`) or a crontab line instead.
 6. Agent skill: `link-herdr.sh` symlinks `skills/` into both
    `~/.omp/agent/skills/herdr` and `~/.claude/skills/herdr`.
+
+## Keys: one file, Linux chords everywhere
+
+`app/keys.json` is the same on Linux and macOS: `ctrl-shift-*` for app actions (new tab/space, splits, zoom, copy/paste),
+`alt-h/j/k/l` (and alt-arrows) to move between panes, `alt-1..9` for spaces, `ctrl-1..9` for tabs, `ctrl-alt-c` / `ctrl-alt-o`
+for a Claude / omp tab, `ctrl-shift-m` for the on-screen path menu. Nothing Cmd-based: on the Mac, Karabiner (`mac/karabiner`)
+deliberately passes herdr's keyboard through untouched, and herdr's `option_as_alt` setting
+(`"on"` in `app/settings.json`) must be on so Alt+h/j/k/l arrive as Alt. Details and the hand-test checklist: `mac/docs/how-it-works.md`.
+
+Changing a chord that Karabiner also handles (Ctrl+Arrow, Ctrl+Backspace, the terminal layer) means checking both places.
+`ctrl-shift-r` opens the `revive` mod, which is a separate install on Linux; on a machine without it the key only shows an error.
 
 ## Keeping machines in sync
 

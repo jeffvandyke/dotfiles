@@ -64,7 +64,7 @@ Setting up a new Mac -> the next section.
 | Redo | Ctrl+Y | -> Cmd+Shift+Z |
 | Address bar / reload / tab N | Ctrl+L / Ctrl+R / Ctrl+1-9 | Browsers only |
 | History / downloads / view source / devtools | Ctrl+H / Ctrl+J / Ctrl+U / Ctrl+Shift+I | Browsers only (Chrome conventions) |
-| Terminal copy/paste/new tab/close/new window/find | Ctrl+Shift+C/V/T/W/N/F | Terminals and herdr; plain Ctrl+C stays SIGINT |
+| Terminal copy/paste/new tab/close/new window/find | Ctrl+Shift+C/V/T/W/N/F | Terminals (herdr binds these natively, no translation); plain Ctrl+C stays SIGINT |
 | Terminal tab prev/next, select tab | Ctrl+PgUp/PgDn, Alt+1-9 | |
 | Tile left/right, maximize, restore | Super+Left/Right, Super+Up, Super+Down | Via Rectangle |
 | Move window to other display | Super+Shift+Left/Right | Via Rectangle |

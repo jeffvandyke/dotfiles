@@ -11,6 +11,9 @@ TERMINALS = [
     r"^com\.apple\.Terminal$", r"^com\.googlecode\.iterm2$", r"^co\.zeit\.hyperterm$",
     r"^co\.zeit\.hyper$", r"^io\.alacritty$", r"^net\.kovidgoyal\.kitty$", r"^dev\.herdr\.app$",
 ]
+HERDR = r"^dev\.herdr\.app$"
+# herdr speaks Linux chords natively (herdr/app/keys.json), so the terminal layer must not translate for it.
+TERMINAL_LAYER = [t for t in TERMINALS if t != HERDR]
 VSCODE = r"^com\.microsoft\.VSCode$"
 CURSOR = r"^com\.todesktop\.230313mzl4w4u92$"
 GROUP_A = list("cvxzat")
@@ -29,12 +32,16 @@ R_B = "Ctrl+key => Cmd+key (catch-all B: not in VS Code/Cursor)"
 R_TERM_KEYS = "Terminals: Ctrl+Shift+C/V/T/W/N/F => Cmd+C/V/T/W/N/F"
 R_TERM_PG = "Terminals: Ctrl+PgUp/PgDn => previous/next tab"
 R_TERM_ALT = "Terminals: Alt+1-9 => Cmd+1-9 (select tab)"
+R_CTRL_ARROW = "Ctrl + Arrow Keys to Option + Arrow Keys"
+R_CTRL_SHIFT_ARROW = "Ctrl + Shift + Arrow Keys to Option + Shift + Arrow Keys"
+R_CTRL_BS = "Ctrl + BS/Del Keys to Option + BS/Del Keys"
 R_TAP = "Super tap => Spotlight"
 R_TILE = "Super+arrows => Rectangle (Ctrl+Opt+...)"
 R_SYS = "Super+L => lock screen; Print Screen / Super+Shift+S => screenshots"
 R_CLICK = "Super+click => Cmd+Ctrl+Opt+click (Easy Move+Resize chord)"
 R_CTRLCLICK = "Ctrl+Left Click => Cmd+Left Click (select multiple items)"
 REQUIRED = [R_EXC, R_A, R_W, R_B, R_TERM_KEYS, R_TERM_PG, R_TERM_ALT,
+            R_CTRL_ARROW, R_CTRL_SHIFT_ARROW, R_CTRL_BS,
             R_TAP, R_TILE, R_SYS, R_CLICK, R_CTRLCLICK]
 
 
@@ -121,13 +128,21 @@ def main(path):
         for m in rule(desc)["manipulators"]:
             c = m.get("conditions", [])
             if (len(c) != 1 or c[0]["type"] != "frontmost_application_if"
-                    or set(c[0]["bundle_identifiers"]) != set(TERMINALS)):
-                fail("%s: must be frontmost_application_if exactly TERMINALS" % desc)
+                    or set(c[0]["bundle_identifiers"]) != set(TERMINAL_LAYER)):
+                fail("%s: must be frontmost_application_if exactly TERMINALS minus herdr" % desc)
     keys = sorted(m["from"]["key_code"] for m in rule(R_TERM_KEYS)["manipulators"])
     if keys != sorted("cvtwnf"):
         fail("terminal key layer covers %s" % keys)
     if len(rule(R_TERM_ALT)["manipulators"]) != 9:
         fail("terminal Alt+digit layer must have 9 manipulators")
+
+    # --- herdr gets Ctrl+Arrow / Ctrl+Backspace unchanged (it binds ctrl-left etc. itself) ---
+    for desc in (R_CTRL_ARROW, R_CTRL_SHIFT_ARROW, R_CTRL_BS):
+        for m in rule(desc)["manipulators"]:
+            c = m.get("conditions", [])
+            if (len(c) != 1 or c[0]["type"] != "frontmost_application_unless"
+                    or c[0]["bundle_identifiers"] != [HERDR]):
+                fail("%s: must be frontmost_application_unless herdr" % desc)
 
     # --- Super+click chord and uniqueness ---------------------------------
     btns = sorted(m["from"]["pointing_button"] for m in rule(R_CLICK)["manipulators"])

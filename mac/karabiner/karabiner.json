@@ -23,7 +23,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -42,7 +50,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -61,7 +77,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -80,7 +104,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -106,7 +138,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -127,7 +167,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -148,7 +196,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -169,7 +225,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -193,7 +257,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "from": {
@@ -212,7 +284,15 @@
                                         ]
                                     }
                                 ],
-                                "type": "basic"
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_unless",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -2203,8 +2283,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2240,8 +2319,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2277,8 +2355,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2314,8 +2391,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2351,8 +2427,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2388,8 +2463,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2430,8 +2504,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2467,8 +2540,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2508,8 +2580,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2544,8 +2615,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2580,8 +2650,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2616,8 +2685,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2652,8 +2720,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2688,8 +2755,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2724,8 +2790,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2760,8 +2825,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
@@ -2796,8 +2860,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
-                                            "^net\\.kovidgoyal\\.kitty$",
-                                            "^dev\\.herdr\\.app$"
+                                            "^net\\.kovidgoyal\\.kitty$"
                                         ]
                                     }
                                 ]
