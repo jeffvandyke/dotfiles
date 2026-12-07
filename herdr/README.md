@@ -12,13 +12,11 @@ herdr/
 │   ├── keys.json           # key bindings, ONE file for Linux and macOS (see "Keys")
 │   ├── settings.json       # NOT linked: reference copy of the Mac's (zoom, option-as-alt)
 │   ├── programs.json       # program icons (omp)
-│   ├── layouts/main-md.json# personal clone of the shipped "main" layout (v0.1.15)
 │   └── mods/               # only mods we wrote or modified:
 │       ├── files-md/       #   clone of shipped `files` + Source⇄Markdown preview toggle
-│       ├── md-view/        #   floating markdown reader (opened from Files panel)
+│       ├── md-view/        #   floating markdown reader (opened from files-md)
 │       ├── on-screen/      #   clone of shipped `path-menu`, our config.json + editor list
-│       └── terminal-ids/   #   shipped `agents` list + copyable terminal-id chips
-│                           #   (rebased from dendenlarin/herdr-terminal-ids onto 0.1.16)
+├── bin/rebuild-forks       # generates layout `main-md` + the terminal-id mods from the SHIPPED ones
 ├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
 │                           #   crash/reboot (herdr-core#13 workaround)
 ├── skills/SKILL.md         # the `herdr` agent skill: quick recipes + rules, links to the live manuals
@@ -74,6 +72,23 @@ herdr/
    Linux) and `~/.claude/skills/herdr`. It is deliberately short: the quick recipes plus rules, and it points at
    `hc --skill` / `herdr-app --skill` for the live manuals. `agent-workflow` no longer carries its own copy.
 
+## Layout and forks: generated, not cloned
+
+Herdr never updates a clone, so we don't keep copies in git. `bin/rebuild-forks` (run by `link-herdr.sh`) builds, from the
+shipped files of the installed Herdr version, into `~/.config/herdr-app`:
+
+- `mods/sheet-side-ids` (shipped `sheet-side`) and `mods/sheet-pane-ids` (shipped `sheet-pane`): the same mods plus a copyable
+  **terminal-id chip** on each agent row, helper row and pane header. Click it to copy the id (`t60`) to tell another agent
+  which session you mean.
+- `layouts/main-md.json` (shipped `main`) with those two mods swapped in. Switch with `herdr-app do layout.switch --name main-md`.
+
+Our edits are exact anchor lines plus inserted text, listed in the script. After a Herdr upgrade run `bin/rebuild-forks`
+(it also runs `herdr-app check`) and `herdr-app status`. If upstream changed or removed an anchor, the script stops, names it,
+and changes nothing; fix the anchor in the script. Generated files are not tracked, so each machine matches its own Herdr version.
+
+`mods/files-md` + `md-view` (markdown preview toggle in the Files panel) are still the old 0.1.15 clone and the generated layout
+does not use them yet; they come back as a patch of the shipped `files` mod.
+
 ## Keys: one file, Linux chords everywhere
 
 `app/keys.json` is the same on Linux and macOS: `ctrl-shift-*` for app actions (new tab/space, splits, zoom, copy/paste),
@@ -96,6 +111,4 @@ herdr-app check ~/.config/herdr-app/mods/<name>
 herdr-app status
 ```
 
-Layout `main-md.json` is a clone of the shipped `main` at app version **0.1.15**.
-After a Herdr upgrade, consider re-cloning (`layout.clone`) and re-applying our
-tweaks if the shipped layout changed meaningfully.
+After a Herdr upgrade: `herdr/bin/rebuild-forks`, then `herdr-app status` (see "Layout and forks").

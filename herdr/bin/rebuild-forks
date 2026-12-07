@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""rebuild-forks: regenerate our Herdr layout and mod forks from the *shipped* ones.
+
+Herdr never updates a clone ("Clones are yours and never updated"), so instead of keeping
+full copies in git this script rebuilds them on each machine from whatever this Herdr
+version ships, then applies the few edits that are ours. After a Herdr upgrade: run this,
+then `herdr-app check` (done below) and `herdr-app status`.
+
+Our edits, in one place (FORKS and LAYOUT_NAME below):
+  * a copyable terminal-id chip on each agent row, helper row and pane header
+    (sheet-side -> sheet-side-ids, sheet-pane -> sheet-pane-ids)
+  * the layout `main` -> `main-md`, pointing at those two forks
+
+An edit is an exact anchor line plus text to insert next to it. If upstream changed or
+removed an anchor the script stops with that edit named and touches nothing. Fix the
+anchor here and re-run.
+
+Writes only under the Herdr app home (HERDR_APP_HOME, default ~/.config/herdr-app).
+"""
+import json, os, shutil, subprocess, sys, tempfile
+
+APP = os.environ.get("HERDR_APP_HOME", os.path.expanduser("~/.config/herdr-app"))
+LAYOUT_NAME = "main-md"
+SKIP = {"gpui-kit.d.ts", "jsconfig.json"}  # rewritten by the app for each mod
+
+CHIP_HELPER = '''  // Terminal id chip (`t2w`; a remote `vps/t7` shows its bare id). Click copies the full address.
+  address(t, address) {
+    return div().id(`address-${address}`).flex_none().max_w(72).truncate().cursor_pointer()
+      .text_size(11).text_color(t.accent)
+      .hover(s => s.text_color(t.foreground))
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        cx.write_to_clipboard(address);
+        notify({ title: "Address copied", body: address, timeout: 1600 });
+      })
+      .child(address.split("/").pop());
+  }
+
+'''
+
+PANE_CHIP = '''      // Terminal id chip: click copies it (without focusing the pane) to paste to another agent.
+      .when(Boolean(p.terminal), el => el.child(div().id(`ph-address-${pane}`)
+        .flex_none().px(6).py(2).rounded(4).cursor_pointer()
+        .text_size(11).text_color(t.dim)
+        .hover(s => s.bg(t.hover).text_color(t.foreground))
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          cx.write_to_clipboard(p.terminal);
+          notify({ title: "Address copied", body: p.terminal, timeout: 1600 });
+        })
+        .child(p.terminal)))
+'''
+
+# fork -> (shipped mod it is built from, {file: [(anchor, "before" | "after", text)]})
+FORKS = {
+    "sheet-side-ids": ("sheet-side", {
+        "agents.js": [
+            ('import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";',
+             "after", None),  # handled below: add `notify` to this import
+            ("  row(t, a, { label, detail }, members, now, byPriority, folded, forced) {\n", "before", CHIP_HELPER),
+            ("      .when(this.hovered === a.address, el => el.child(\n", "before",
+             "      .child(this.address(t, a.address))\n"),
+            ("      .child(mark(t, status, byPriority));\n", "before",
+             "      .child(this.address(t, k.address).mr(6))\n"),
+        ],
+    }),
+    "sheet-pane-ids": ("sheet-pane", {
+        "main.js": [
+            ('import { panes, props, run, theme, home } from "herdr";', "after", None),
+            ('      .when(st === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg")', "before", PANE_CHIP),
+        ],
+    }),
+}
+IMPORT_NOTIFY = {  # the import line that gets `notify` added
+    'import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions } from "herdr";':
+        'import { agents, terminals, panes, focused, spaces, hc, run, shared, setAgentOrder, window, layoutOptions, notify } from "herdr";',
+    'import { panes, props, run, theme, home } from "herdr";':
+        'import { panes, props, run, theme, home, notify } from "herdr";',
+}
+MOD_MAP = {base: fork for fork, (base, _) in FORKS.items()}
+
+
+def die(msg):
+    sys.exit("rebuild-forks: " + msg)
+
+
+def app_version():
+    out = subprocess.run(["herdr-app", "--version"], capture_output=True, text=True).stdout.split()
+    return out[-1] if out else "unknown"
+
+
+def apply_edits(path, edits, where):
+    with open(path) as f:
+        text = f.read()
+    for anchor, how, insert in edits:
+        if text.count(anchor) != 1:
+            die(f"{where}: anchor found {text.count(anchor)} times (needs exactly 1), upstream changed?\n  {anchor.strip()[:110]}")
+        if insert is None:  # import line: add `notify`
+            text = text.replace(anchor, IMPORT_NOTIFY[anchor])
+        else:
+            text = text.replace(anchor, insert + anchor if how == "before" else anchor + insert)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def build_fork(fork, base, files, version, stage):
+    src = os.path.join(APP, "mods", base)
+    if not os.path.isdir(src):
+        die(f"shipped mod not found: {src} (start the Herdr app once)")
+    dst = os.path.join(stage, fork)
+    shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n in SKIP])
+    for name, edits in files.items():
+        apply_edits(os.path.join(dst, name), edits, f"{fork}/{name}")
+    meta_path = os.path.join(dst, "mod.json")
+    with open(meta_path) as f:
+        meta = json.load(f)
+    meta["cloned_from"] = {"name": base, "version": version}
+    with open(meta_path, "w") as f:
+        json.dump(meta, f, indent=2)
+        f.write("\n")
+
+
+def build_layout(version):
+    with open(os.path.join(APP, "layouts", "main.json")) as f:
+        layout = json.load(f)
+
+    def swap(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "mod" and v in MOD_MAP:
+                    node[k] = MOD_MAP[v]
+                else:
+                    swap(v)
+        elif isinstance(node, list):
+            for v in node:
+                swap(v)
+
+    swap(layout)
+    layout["cloned_from"] = {"name": "main", "version": version}
+    return layout
+
+
+def main():
+    version = app_version()
+    stage = tempfile.mkdtemp(prefix="rebuild-forks-")
+    try:
+        for fork, (base, files) in FORKS.items():
+            build_fork(fork, base, files, version, stage)
+        layout = build_layout(version)
+        for fork in FORKS:  # all edits applied: now replace the live copies
+            live = os.path.join(APP, "mods", fork)
+            if os.path.lexists(live):
+                shutil.rmtree(live) if os.path.isdir(live) and not os.path.islink(live) else os.remove(live)
+            shutil.move(os.path.join(stage, fork), live)
+            print(f"built mods/{fork} from {FORKS[fork][0]} ({version})")
+        target = os.path.join(APP, "layouts", LAYOUT_NAME + ".json")
+        if os.path.lexists(target):
+            os.remove(target)  # an older setup linked this into the repo
+        with open(target, "w") as f:
+            json.dump(layout, f, indent=2)
+            f.write("\n")
+        print(f"built layouts/{LAYOUT_NAME}.json from main ({version})")
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    for fork in FORKS:
+        r = subprocess.run(["herdr-app", "check", os.path.join(APP, "mods", fork)], capture_output=True, text=True)
+        lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip() and not l.startswith(("WARNING", "WARN "))]
+        print(("ok:   " if r.returncode == 0 else "FAIL: ") + (lines[-1] if lines else fork))
+    print("next: herdr-app status   (errors must be empty); switch with: herdr-app do layout.switch --name " + LAYOUT_NAME)
+
+
+if __name__ == "__main__":
+    main()

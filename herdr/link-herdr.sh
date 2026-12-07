@@ -5,9 +5,12 @@
 # blindly. A symlink that already points at this repo is left alone.
 #
 # What it links: keys.json (one file for Linux and macOS, see README),
-# programs.json, layouts/main-md.json,
-# mods/{files-md,md-view,on-screen,terminal-ids}, plus bin/restore-herdr onto PATH
+# programs.json,
+# mods/{files-md,md-view,on-screen}, plus bin/restore-herdr onto PATH
 # and the herdr skill for omp/claude (omp reads ~/.agents/skills on Linux).
+#
+# It also runs bin/rebuild-forks, which generates layout main-md and the terminal-id fork
+# mods from this machine's shipped ones.
 #
 # Shipped mods/layouts (spaces, agents, win98, main, ...) are NOT linked: a fresh
 # Herdr install recreates them. tmux-prefix is not included (fetch it again from
@@ -41,12 +44,15 @@ if [[ -L "$APP/settings.json" ]]; then
   echo "settings.json: was a symlink, now a plain copy"
 fi
 link "$REPO/app/programs.json"        "$APP/programs.json"
-link "$REPO/app/layouts/main-md.json" "$APP/layouts/main-md.json"
 
 mkdir -p "$APP/mods"
-for mod in files-md md-view on-screen terminal-ids; do
+for mod in files-md md-view on-screen; do
   link "$REPO/app/mods/$mod" "$APP/mods/$mod"
 done
+
+# Layout main-md and the terminal-id fork mods are generated from this Herdr version's shipped
+# ones (see bin/rebuild-forks), so they are not linked. Re-run it after every Herdr upgrade.
+"$REPO/bin/rebuild-forks"
 
 # Session snapshot/restore (macOS: uses launchd; see `restore-herdr install`)
 mkdir -p "$HOME/.local/bin"
