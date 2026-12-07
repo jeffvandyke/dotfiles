@@ -4,7 +4,7 @@
 # somewhere else, e.g. into another repo) is moved to a backup first, never overwritten
 # blindly. A symlink that already points at this repo is left alone.
 #
-# What it links: keys.json (one file for Linux and macOS, see README), settings.json,
+# What it links: keys.json (one file for Linux and macOS, see README),
 # programs.json, layouts/main-md.json,
 # mods/{files-md,md-view,on-screen,terminal-ids}, plus bin/restore-herdr onto PATH
 # and the herdr skill for omp/claude.
@@ -33,7 +33,13 @@ link() { # link <src> <dst>
 [[ -d "$APP" ]] || { echo "error: $APP not found - install Herdr and start it once first (https://herdr.dev)" >&2; exit 1; }
 
 link "$REPO/app/keys.json"            "$APP/keys.json"
-link "$REPO/app/settings.json"        "$APP/settings.json"
+
+# settings.json is per machine (zoom, display) and the app rewrites it, so it is not linked.
+# An earlier version of this script linked it into the repo: turn that link into a plain copy.
+if [[ -L "$APP/settings.json" ]]; then
+  cp "$APP/settings.json" "$APP/settings.json.tmp" && mv -f "$APP/settings.json.tmp" "$APP/settings.json"
+  echo "settings.json: was a symlink, now a plain copy"
+fi
 link "$REPO/app/programs.json"        "$APP/programs.json"
 link "$REPO/app/layouts/main-md.json" "$APP/layouts/main-md.json"
 

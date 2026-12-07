@@ -76,7 +76,7 @@ terminals understand:
 leaves its keyboard alone: no terminal layer, and Ctrl+Arrow / Ctrl+Shift+Arrow / Ctrl+Backspace are *not* turned into
 Option+... either (herdr's `terminal` section binds `ctrl-left` etc. for word movement, while `alt-left` moves between panes).
 Alt+h/j/k/l, Alt+arrows, Alt+1-9, Ctrl+1-9 and every `ctrl-shift-*` chord therefore reach herdr as pressed. This relies on herdr's
-`option_as_alt` setting being `"on"` (it is in `herdr/app/settings.json`, which `link-herdr.sh` links) so Option arrives as Alt. Ctrl+click -> Cmd+click is unchanged.
+`option_as_alt` setting being `"on"` (set in the Mac's `~/.config/herdr-app/settings.json`; `herdr/app/settings.json` is the reference copy) so Option arrives as Alt. Ctrl+click -> Cmd+click is unchanged.
 
 ## Super (Windows) key
 
