@@ -17,8 +17,6 @@ herdr/
 │       ├── files-md/       #   clone of shipped `files` + Source⇄Markdown preview toggle
 │       ├── md-view/        #   floating markdown reader (opened from Files panel)
 │       ├── on-screen/      #   clone of shipped `path-menu`, our config.json + editor list
-│       ├── spaces-flat/    #   clone of shipped `spaces` with worktree nesting off (one line:
-│       │                   #   `nested` in main.js), so multi-repo spaces stay top-level
 │       └── terminal-ids/   #   shipped `agents` list + copyable terminal-id chips
 │                           #   (rebased from dendenlarin/herdr-terminal-ids onto 0.1.16)
 ├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
@@ -29,6 +27,9 @@ herdr/
 
 **Deliberately not tracked:**
 
+- **`spaces-flat`** (a one-line fork of `spaces` that stopped worktree spaces nesting under their repo's space):
+  dropped 2026-12-07 to avoid carrying a fork of a shipped mod. Restore it from git history (`f90c0b3`) if the nesting
+  gets in the way.
 - **Shipped mods and layouts** (`spaces`, `agents`, `tabs`, `win98`,
   `machine-add`, `workspace-*`, `terminals-bar/-pane`, `menu`, `prompt`,
   `confirm`, `help`, `toast`, `picker`, `peek`, `pane`, `worktree`, `files`,
