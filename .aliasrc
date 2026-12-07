@@ -72,21 +72,21 @@ export CAPACITOR_ANDROID_STUDIO_PATH=/usr/bin/android-studio
 alias cl="claude"
 alias clh="claude --model claude-haiku-5-5"
 
-# Local LLM via llama-server on :8090 (Qwen3-Coder-30B-A3B Q3_K_S Vulkan)
-# Start the server first:  local-llm start
+# Local LLM via the llama.cpp router on :8080 (systemctl --user status llama-router).
+# Models load on first request; ids are the sections of agent-workflow/config/llama/models.ini.
 laider() {
-  aider --model openai/local --openai-api-base http://localhost:8090/v1 \
+  aider --model openai/muse-glimmer-30b --openai-api-base http://127.0.0.1:8080/v1 \
         --openai-api-key dummy "$@"
 }
 lclaude() {
-  ANTHROPIC_BASE_URL=http://localhost:8090 \
+  ANTHROPIC_BASE_URL=http://127.0.0.1:8080 \
   ANTHROPIC_AUTH_TOKEN=dummy \
-  ANTHROPIC_MODEL=local \
-  ANTHROPIC_SMALL_FAST_MODEL=local \
+  ANTHROPIC_MODEL=muse-glimmer-30b \
+  ANTHROPIC_SMALL_FAST_MODEL=k2-horizon-7b \
     claude "$@"
 }
 lcode() {
-  opencode -m local/qwen3-coder-30b "$@"
+  opencode -m local/muse-glimmer-30b "$@"
 }
 lcrush() {
   crush "$@"

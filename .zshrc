@@ -188,3 +188,9 @@ if [ -n "$HC_TERMINAL_ID" ] && [ -f /home/jeff/.config/herdr-app/mods/revive/rev
   unset __revive_j __revive_has __revive_own
 fi
 # <<< herdr-revive <<<
+
+# >>> omp profile alias: omp-me >>>
+omp-me() {
+    command omp --profile=me "$@"
+}
+# <<< omp profile alias: omp-me <<<
