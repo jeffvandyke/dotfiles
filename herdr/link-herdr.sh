@@ -6,7 +6,7 @@
 #
 # What it links: keys.json (one file for Linux and macOS, see README),
 # programs.json,
-# mods/{files-md,md-view,on-screen}, plus bin/restore-herdr onto PATH
+# mods/on-screen, plus bin/restore-herdr onto PATH
 # and the herdr skill for omp/claude (omp reads ~/.agents/skills on Linux).
 #
 # It also runs bin/rebuild-forks, which generates layout main-md and the terminal-id fork
@@ -46,8 +46,11 @@ fi
 link "$REPO/app/programs.json"        "$APP/programs.json"
 
 mkdir -p "$APP/mods"
-for mod in files-md md-view on-screen; do
-  link "$REPO/app/mods/$mod" "$APP/mods/$mod"
+link "$REPO/app/mods/on-screen"       "$APP/mods/on-screen"
+
+# Mods an earlier version linked and we no longer keep: drop the (now dangling) links.
+for old in files-md md-view terminal-ids; do
+  if [[ -L "$APP/mods/$old" ]]; then rm "$APP/mods/$old"; echo "removed old link mods/$old"; fi
 done
 
 # Layout main-md and the terminal-id fork mods are generated from this Herdr version's shipped

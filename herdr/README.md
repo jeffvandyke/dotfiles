@@ -13,8 +13,6 @@ herdr/
 │   ├── settings.json       # NOT linked: reference copy of the Mac's (zoom, option-as-alt)
 │   ├── programs.json       # program icons (omp)
 │   └── mods/               # only mods we wrote or modified:
-│       ├── files-md/       #   clone of shipped `files` + Source⇄Markdown preview toggle
-│       ├── md-view/        #   floating markdown reader (opened from files-md)
 │       ├── on-screen/      #   clone of shipped `path-menu`, our config.json + editor list
 ├── bin/rebuild-forks       # generates layout `main-md` + the terminal-id mods from the SHIPPED ones
 ├── bin/restore-herdr       # re-attach Claude/omp sessions to Herdr terminals after a
@@ -28,6 +26,9 @@ herdr/
 - **`spaces-flat`** (a one-line fork of `spaces` that stopped worktree spaces nesting under their repo's space):
   dropped 2026-12-07 to avoid carrying a fork of a shipped mod. Restore it from git history (`f90c0b3`) if the nesting
   gets in the way.
+- **`files-md` / `md-view`** (Source⇄Markdown toggle in the Files panel, plus a floating markdown reader): dropped
+  2026-12-08. Previewing Markdown is done with Neovim + Ctrl-P (live preview), which is more reliable than a patched copy of
+  the shipped `files` mod. They are in git history (last at `c357a88`) if wanted back.
 - **Shipped mods and layouts** (`spaces`, `agents`, `tabs`, `win98`,
   `machine-add`, `workspace-*`, `terminals-bar/-pane`, `menu`, `prompt`,
   `confirm`, `help`, `toast`, `picker`, `peek`, `pane`, `worktree`, `files`,
@@ -85,9 +86,6 @@ shipped files of the installed Herdr version, into `~/.config/herdr-app`:
 Our edits are exact anchor lines plus inserted text, listed in the script. After a Herdr upgrade run `bin/rebuild-forks`
 (it also runs `herdr-app check`) and `herdr-app status`. If upstream changed or removed an anchor, the script stops, names it,
 and changes nothing; fix the anchor in the script. Generated files are not tracked, so each machine matches its own Herdr version.
-
-`mods/files-md` + `md-view` (markdown preview toggle in the Files panel) are still the old 0.1.15 clone and the generated layout
-does not use them yet; they come back as a patch of the shipped `files` mod.
 
 ## Keys: one file, Linux chords everywhere
 
