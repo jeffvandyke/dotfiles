@@ -50,3 +50,14 @@ herdr-app do tab.new --name "docs" --folder ~/projects/app --argv '["omp"]' --ta
 ## After it starts
 
 Use `hc` for the agent itself: `hc ls`, `hc read <t>`, `hc send <t> "text"`, `hc wait <t>`, `hc interrupt <t>`. Give each child an exact scope and its worktree path, tell it not to start more agents, and have it report with `hc send $HC_TERMINAL_ID` when done or stuck. Read its output before reporting success.
+
+## Raw keyboard input (slash commands, shell input, dialogs)
+
+`hc send` wraps the text for the receiving agent as `<hc from="t57">…</hc>`. An agent reads that as a message, so a
+bare `/exit`, a `/goal ...` slash command or a shell command is **not** interpreted: omp treated `/exit` as a chat
+message and started working on it. Use `hc send` only to talk to an agent.
+
+To type something the program must interpret literally, press the keys with `hc keys <t> <key>...`, one key per
+argument, ending in `enter` (`hc keys t60 / e x i t enter`; also `esc`, `ctrl+c`, `down`). Typed text goes in
+character by character, so keep it short. For a long command, start a shell tab and run it with `hc run`, or use
+`herdr-app do tab.new --argv`. Check `hc read <t>` afterward, and `hc interrupt <t>` first if the agent is mid-turn.
