@@ -55,7 +55,7 @@ done
 
 # Layout main-md and the terminal-id fork mods are generated from this Herdr version's shipped
 # ones (see bin/rebuild-forks), so they are not linked. Re-run it after every Herdr upgrade.
-"$REPO/bin/rebuild-forks"
+"$REPO/bin/rebuild-forks" || echo "WARNING: rebuild-forks failed (see above): the terminal-id layout is not updated. Continuing."
 
 # Session snapshot/restore (macOS: uses launchd; see `restore-herdr install`)
 mkdir -p "$HOME/.local/bin"
